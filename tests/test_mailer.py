@@ -44,6 +44,7 @@ PISTOL = Pistol(
     serial_first3="123",
     serial_digit_count=6,
     left_photo="a.jpg",
+    barrel_marking="17",
     review_token_hash="x",
 )
 
@@ -89,6 +90,8 @@ def test_message_contents():
     assert message["To"] == "to@example.test"
     assert "https://x/review/t" in body
     assert "left=yes, right=no" in body
+    assert "Barrel: 17" in body
+    assert "Frame (inside the magazine well): -" in body
 
 
 def test_send_uses_starttls_and_login(monkeypatch):

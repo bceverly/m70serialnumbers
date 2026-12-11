@@ -62,6 +62,11 @@ class Pistol(Base):
     date_code: Mapped[str | None] = mapped_column(String(32))
     production_year: Mapped[int | None] = mapped_column(Integer, index=True)
     notes: Mapped[str | None] = mapped_column(Text)
+    # Electropencil numbers on the major parts, as written (matching or not).
+    frame_marking: Mapped[str | None] = mapped_column(String(32))
+    slide_marking: Mapped[str | None] = mapped_column(String(32))
+    barrel_marking: Mapped[str | None] = mapped_column(String(32))
+    fire_control_marking: Mapped[str | None] = mapped_column(String(32))
     left_photo: Mapped[str | None] = mapped_column(String(64))
     right_photo: Mapped[str | None] = mapped_column(String(64))
     approved: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
@@ -77,6 +82,16 @@ class Pistol(Base):
         hidden = "x" * max(self.serial_digit_count - 3, 0)
         prefix = f"{self.serial_letter}-" if self.serial_letter else ""
         return f"{prefix}{self.serial_first3}{hidden}"
+
+    @property
+    def markings(self) -> list[tuple[str, str | None]]:
+        """(where, what) for each electropencil marking, in display order."""
+        return [
+            ("Frame (inside the magazine well)", self.frame_marking),
+            ("Slide (underside, barrel channel)", self.slide_marking),
+            ("Barrel", self.barrel_marking),
+            ("Fire control group", self.fire_control_marking),
+        ]
 
     def photo_name(self, side: str) -> str | None:
         """Stored file name of the left or right photo."""

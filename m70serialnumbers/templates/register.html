@@ -51,6 +51,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   {{ field(form.serial_digit_count, "e.g. 6 for D-240399.", min=3, max=10) }}
   {{ field(form.date_code, "Often a two-digit year stamped at the bottom of the magazine well.", maxlength=32) }}
   {{ field(form.production_year, "Only if you know it, e.g. from import paperwork.") }}
+  <fieldset class="markings">
+    <legend>Electropencil markings (optional)</legend>
+    <p class="hint">Numbers hand-engraved on the parts, often to match the
+      frame. Enter each as written. If a marking repeats your serial
+      number, keep the first three digits and replace the rest with x, e.g.
+      D-240xxx.</p>
+    {{ field(form.frame_marking, "Inside the magazine well.", maxlength=32) }}
+    {{ field(form.slide_marking, "Underside of the slide, in the barrel channel.", maxlength=32) }}
+    {{ field(form.barrel_marking, "", maxlength=32) }}
+    {{ field(form.fire_control_marking, "", maxlength=32) }}
+  </fieldset>
   {{ field(form.notes, "Finish, markings, importer, grips, anything of interest.", rows=5, maxlength=2000) }}
   {{ field(form.left_photo, "JPEG, PNG or WebP. Make sure the full serial number is not readable.", accept="image/jpeg,image/png,image/webp") }}
   {{ field(form.right_photo, "", accept="image/jpeg,image/png,image/webp") }}

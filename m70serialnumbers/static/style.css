@@ -81,6 +81,9 @@ input, textarea {
 .register-form { max-width: 640px; }
 .field { display: flex; flex-direction: column; margin-bottom: 1rem; }
 .field small { color: var(--muted); }
+.markings { border: 1px solid var(--line); border-radius: 4px; padding: 0.75rem 1rem 0; margin: 0 0 1rem; }
+.markings legend { font-weight: 600; padding: 0 0.25rem; }
+.markings .hint { color: var(--muted); margin-top: 0; }
 .has-error input, .has-error textarea { border-color: var(--danger); }
 .error { color: var(--danger); margin: 0.25rem 0 0; }
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

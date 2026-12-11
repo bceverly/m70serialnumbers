@@ -342,3 +342,78 @@ def test_templates_do_not_leak_the_license_comment(client):
     body = client.get("/").get_data(as_text=True)
     assert body.lstrip().startswith("<!DOCTYPE html>")
     assert "Redistribution and use in source" not in body
+
+
+MARKINGS = {
+    "frame_marking": "D-240xxx",
+    "slide_marking": "240xxx",
+    "barrel_marking": "4417",
+    "fire_control_marking": "#17",
+}
+
+
+def test_registration_stores_and_shows_part_markings(app, client, sent):
+    """The four electropencil markings are saved, emailed and displayed."""
+    response = client.post("/register", data=registration(app, **MARKINGS))
+    assert response.status_code == 302
+    (pistol,) = all_pistols(app)
+    assert pistol.frame_marking == "D-240xxx"
+    assert pistol.slide_marking == "240xxx"
+    assert pistol.barrel_marking == "4417"
+    assert pistol.fire_control_marking == "#17"
+    _, url = sent[0]
+    page = client.get(f"/review/{review_token(url)}").get_data(as_text=True)
+    assert "Electro-pencil Markings - Slide (underside, barrel channel)" in page
+    assert "240xxx" in page
+
+
+def test_markings_are_optional(app, client, sent):
+    """Leaving the markings blank stores nothing for them."""
+    client.post("/register", data=registration(app))
+    (pistol,) = all_pistols(app)
+    assert all(what is None for _, what in pistol.markings)
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["frame_marking", "slide_marking", "barrel_marking", "fire_control_marking"],
+)
+def test_marking_that_reveals_a_full_serial_is_refused(app, client, field):
+    """Digits that go on past the serial's first three are refused."""
+    response = client.post("/register", data=registration(app, **{field: "D-240399"}))
+    assert response.status_code == 200
+    assert "replace the rest with x" in response.get_data(as_text=True)
+    assert not all_pistols(app)
+
+
+def test_other_numbers_are_accepted(app, client, sent):
+    """A part number that is not the serial is kept as written."""
+    markings = {name: "9487" for name in MARKINGS}
+    response = client.post("/register", data=registration(app, **markings))
+    assert response.status_code == 302
+    (pistol,) = all_pistols(app)
+    assert [what for _, what in pistol.markings] == ["9487"] * 4
+    assert len(sent) == 1
+
+
+def test_reveals_serial_needs_the_first_three_digits():
+    """Without valid serial digits there is nothing to compare against."""
+    from m70serialnumbers.forms import (  # pylint: disable=import-outside-toplevel
+        reveals_serial,
+    )
+
+    assert not reveals_serial("240399", None)
+    assert reveals_serial("No. 240399", "240")
+    assert not reveals_serial("240", "240")
+    assert not reveals_serial("1240399", "240")
+
+
+def test_marking_character_set(app, client):
+    """Markings take only a small, plain character set."""
+    response = client.post(
+        "/register", data=registration(app, frame_marking="<b>12</b>")
+    )
+    assert response.status_code == 200
+    assert "Use only letters, digits" in response.get_data(as_text=True)
+    assert not all_pistols(app)
