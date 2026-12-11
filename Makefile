@@ -1,3 +1,32 @@
+# Copyright (c) 2026 Bryan C. Everly
+# All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 # =============================================================================
 # m70serialnumbers
 #
@@ -65,10 +94,11 @@ database-reset: $(VENV_PY) config.yaml ## Delete ALL registrations and photos (a
 ##@ Run locally
 
 .PHONY: start
-start: migrate ## Run the site in the background at http://127.0.0.1:$(PORT)
+start: migrate ## Run the site in the background at http://127.0.0.1:$(PORT) (log appends to server.log)
 	@$(MAKE) --no-print-directory stop >/dev/null
+	@printf '\n===== started %s =====\n' "$$(date '+%Y-%m-%d %H:%M:%S')" >> $(LOG_FILE)
 	@nohup $(VENV)/bin/flask --app m70serialnumbers.wsgi run \
-		--host 127.0.0.1 --port $(PORT) --reload > $(LOG_FILE) 2>&1 & \
+		--host 127.0.0.1 --port $(PORT) --reload >> $(LOG_FILE) 2>&1 & \
 		echo $$! > $(PID_FILE)
 	@for i in $$(seq 1 40); do \
 		curl -sf "http://127.0.0.1:$(PORT)/healthz" >/dev/null 2>&1 && break; sleep 0.25; \
@@ -108,6 +138,14 @@ lint: $(VENV_PY) ## black --check, pylint and shellcheck; any finding fails
 lint-fix: $(VENV_PY) ## Reformat with black, then lint
 	@scripts/lint.sh --fix
 
+.PHONY: headers-check
+headers-check: $(VENV_PY) ## Every source file must carry the copyright and BSD 3-Clause header
+	@$(VENV_PY) scripts/license_headers.py
+
+.PHONY: headers-fix
+headers-fix: $(VENV_PY) ## Add the copyright and BSD 3-Clause header where it is missing
+	@$(VENV_PY) scripts/license_headers.py --fix
+
 .PHONY: test
 test: $(VENV_PY) ## Unit tests; fails under 80% line coverage or on any skip or warning
 	@$(VENV)/bin/pytest
@@ -121,7 +159,7 @@ security: $(VENV_PY) ## semgrep, bandit, pip-audit, Snyk, gitleaks; any finding 
 	@scripts/security.sh
 
 .PHONY: check
-check: lint security test ## lint + security + test (what the pre-push hook runs)
+check: headers-check lint security test ## headers + lint + security + test (what the pre-push hook runs)
 
 ##@ Release and packaging
 

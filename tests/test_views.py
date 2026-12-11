@@ -1,3 +1,32 @@
+# Copyright (c) 2026 Bryan C. Everly
+# All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 """Pages, registration and review."""
 
 from __future__ import annotations
@@ -7,13 +36,13 @@ import re
 
 import pytest
 
-from m70serialnumbers import views
+from m70serialnumbers import __version__, views
 from m70serialnumbers.models import Pistol
-from tests.conftest import jpeg_bytes
+from tests.conftest import jpeg_bytes, solved_captcha
 
 
-def registration(**overrides):
-    """Valid registration form data."""
+def registration(app, **overrides):
+    """Valid registration form data, including a solved captcha."""
     data = {
         "serial_letter": "d",
         "serial_first3": "240",
@@ -22,6 +51,7 @@ def registration(**overrides):
         "production_year": "1988",
         "notes": "Blued, wood grips",
         "website": "",
+        **solved_captcha(app),
     }
     data.update(overrides)
     return data
@@ -100,7 +130,7 @@ def test_register_form_renders(client):
 def test_register_creates_pending_listing_and_emails(app, client, sent):
     """A registration is stored unapproved and the admin is emailed."""
     data = registration(
-        left_photo=(jpeg_bytes(), "left.jpg"), right_photo=(jpeg_bytes(), "r.png")
+        app, left_photo=(jpeg_bytes(), "left.jpg"), right_photo=(jpeg_bytes(), "r.png")
     )
     response = client.post("/register", data=data, content_type="multipart/form-data")
     assert response.status_code == 302
@@ -126,7 +156,7 @@ def test_register_creates_pending_listing_and_emails(app, client, sent):
 def test_register_without_optional_fields(app, client, sent):
     """Only the serial pieces are required."""
     data = registration(
-        serial_letter="", date_code="", production_year="", notes="", website=""
+        app, serial_letter="", date_code="", production_year="", notes="", website=""
     )
     assert client.post("/register", data=data).status_code == 302
     (pistol,) = all_pistols(app)
@@ -149,7 +179,7 @@ def test_register_without_optional_fields(app, client, sent):
 def test_register_validation(app, client, sent, case):
     """Bad input is shown back with a message and nothing is stored."""
     field, value, message = case
-    response = client.post("/register", data=registration(**{field: value}))
+    response = client.post("/register", data=registration(app, **{field: value}))
     assert response.status_code == 200
     assert message in response.get_data(as_text=True)
     assert not all_pistols(app)
@@ -159,6 +189,7 @@ def test_register_validation(app, client, sent, case):
 def test_register_rejects_a_file_that_is_not_an_image(app, client, sent):
     """A fake photo is refused and nothing is kept."""
     data = registration(
+        app,
         right_photo=(jpeg_bytes(), "ok.jpg"),
         left_photo=(io.BytesIO(b"not an image"), "fake.jpg"),
     )
@@ -172,7 +203,7 @@ def test_register_rejects_a_file_that_is_not_an_image(app, client, sent):
 
 def test_honeypot_discards_bots(app, client, sent):
     """Filling in the hidden field gets a thank-you and stores nothing."""
-    response = client.post("/register", data=registration(website="spam"))
+    response = client.post("/register", data=registration(app, website="spam"))
     assert response.status_code == 302
     assert not all_pistols(app)
     assert not sent
@@ -188,7 +219,7 @@ def test_review_approve_then_delete(app, client, sent):
     """The emailed link approves the listing and can later remove it."""
     client.post(
         "/register",
-        data=registration(left_photo=(jpeg_bytes(), "l.jpg")),
+        data=registration(app, left_photo=(jpeg_bytes(), "l.jpg")),
         content_type="multipart/form-data",
     )
     token = review_token(sent[0][1])
@@ -292,3 +323,22 @@ def test_not_found_page(client):
     response = client.get("/no-such-page")
     assert response.status_code == 404
     assert "404 Not Found" in response.get_data(as_text=True)
+
+
+def test_every_page_footer_has_version_copyright_and_license(client, add_pistol):
+    """The footer shows the version, the copyright and the license."""
+    pistol = add_pistol(production_year=1988)
+    for path in ("/", "/register", "/search", "/year/1988", f"/pistol/{pistol.id}"):
+        body = client.get(path).get_data(as_text=True)
+        assert f"version {__version__}" in body, path
+        assert "Copyright © 2026 Bryan C. Everly" in body, path
+        assert "BSD 3-Clause License" in body, path
+    missing = client.get("/no-such-page").get_data(as_text=True)
+    assert "Copyright © 2026 Bryan C. Everly" in missing
+
+
+def test_templates_do_not_leak_the_license_comment(client):
+    """The header in each template is a template comment, not page text."""
+    body = client.get("/").get_data(as_text=True)
+    assert body.lstrip().startswith("<!DOCTYPE html>")
+    assert "Redistribution and use in source" not in body

@@ -1,3 +1,32 @@
+# Copyright (c) 2026 Bryan C. Everly
+# All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 """Hostile input: SQL injection, markup, control characters, odd paths."""
 
 from __future__ import annotations
@@ -6,6 +35,7 @@ import pytest
 
 from m70serialnumbers.forms import clean_text
 from m70serialnumbers.models import Pistol
+from tests.conftest import solved_captcha
 
 
 def rows(app):
@@ -57,6 +87,7 @@ def test_sql_text_in_notes_is_stored_as_plain_text(app, client):
         "serial_first3": "240",
         "serial_digit_count": "6",
         "notes": attack,
+        **solved_captcha(app),
     }
     assert client.post("/register", data=data).status_code == 302
     (pistol,) = rows(app)
@@ -79,6 +110,7 @@ def test_date_code_character_set(app, client):
         "serial_first3": "240",
         "serial_digit_count": "6",
         "date_code": "<b>88</b>",
+        **solved_captcha(app),
     }
     response = client.post("/register", data=data)
     assert "Use only letters, digits" in response.get_data(as_text=True)
@@ -92,6 +124,7 @@ def test_hidden_characters_are_stripped_on_registration(app, client):
         "serial_digit_count": "6",
         "date_code": " 8\u200b8 ",
         "notes": "ok\x00\u202e",
+        **solved_captcha(app),
     }
     assert client.post("/register", data=data).status_code == 302
     (pistol,) = rows(app)

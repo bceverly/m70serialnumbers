@@ -38,7 +38,8 @@ Live site: <https://m70serialnumbers.com>
 
 ## What the site does
 
-- **Register a pistol** without an account. Only a *partial* serial is
+- **Register a pistol** without an account (with a self-hosted image
+  captcha: no third-party service, no JavaScript). Only a *partial* serial is
   kept: the letter prefix (if any), the first three digits and the total
   number of digits. Optional: the date code from the bottom of the magazine
   well, the production year, notes, and photos of the left and right sides.
@@ -70,10 +71,11 @@ each registration is written to `server.log` instead of being emailed.
 
 | Target | What it does |
 |---|---|
-| `make start` / `make stop` / `make logs` | Run the site locally |
+| `make start` / `make stop` / `make logs` | Run the site locally (`server.log` is appended to, never cleared) |
 | `make migrate` | Create or upgrade the SQLite database (Alembic); path from `config.yaml` |
 | `make migration m="..."` | Generate a new migration from model changes |
 | `make database-reset` | Delete every registration and photo (keeps the schema); asks you to type YES, or `YES=1` to skip |
+| `make headers-check` / `make headers-fix` | Every source file must start with the copyright and BSD 3-Clause header / add it where missing |
 | `make lint` | black, pylint, shellcheck; **any** message fails |
 | `make test` | pytest; fails under 80% line coverage, on any warning, and on any skipped test |
 | `make coverage-badge` | Rewrite `docs/images/coverage.svg` from the last test run (`make release` does this for you) |
@@ -89,8 +91,9 @@ last number of the highest tag (the first release is `v1.0.0.0`). A `v` in
 ## Quality gates
 
 - **pre-push hook** (installed by `make install-dev` or `make install-hooks`):
-  runs `make lint`, `make security` and `make test` before every push.
-- **GitHub Actions**: `CI` (lint, tests, migrations) and `Security` (make
+  runs `make headers-check`, `make lint`, `make security` and `make test`
+  before every push.
+- **GitHub Actions**: `CI` (license headers, lint, tests, migrations) and `Security` (make
   security, CodeQL; also weekly) on every push and pull request.
 - **Release workflow** on each `v*` tag: waits for CI and Security to pass on
   the tagged commit, builds the .deb on Ubuntu 26.04, installs it in a clean
@@ -117,7 +120,9 @@ DigitalOcean DNS. See:
 
 ## License
 
-BSD 3-Clause; see [LICENSE](LICENSE).
+Copyright (c) 2026 Bryan C. Everly. BSD 3-Clause; see [LICENSE](LICENSE).
+Every source file carries the copyright and license in a comment block at
+the top, and every page shows the version, copyright and license.
 
 The home page photo is
 [“Pištola M70 desna”](https://commons.wikimedia.org/wiki/File:Pi%C5%A1tola_M70_desna.JPG)

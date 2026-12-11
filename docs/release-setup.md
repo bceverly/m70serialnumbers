@@ -48,8 +48,8 @@ Launchpad emails a confirmation that must be decrypted and followed.
 
 | Variable | Value |
 |---|---|
-| `DEBFULLNAME` | name on the signing key, e.g. `m70serialnumbers Package Signing` |
-| `DEBEMAIL` | email on the signing key |
+| `DEBFULLNAME` | optional; name on the signing key (default: read from the key) |
+| `DEBEMAIL` | optional; email on the signing key (default: read from the key) |
 | `LAUNCHPAD_PPA` | optional; defaults to `ppa:bceverly/m70serialnumbers` |
 
 **Settings → Environments → New environment**: `launchpad`. Leave it open

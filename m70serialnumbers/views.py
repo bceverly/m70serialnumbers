@@ -1,14 +1,45 @@
+# Copyright (c) 2026 Bryan C. Everly
+# All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 """Page handlers."""
 
 from __future__ import annotations
 
 import hashlib
+import re
 import hmac
 import secrets
 from pathlib import Path
 
 from flask import (
     Blueprint,
+    Response as FlaskResponse,
     abort,
     current_app,
     flash,
@@ -22,7 +53,7 @@ from sqlalchemy import select, text
 from werkzeug.datastructures import FileStorage
 from werkzeug.wrappers import Response
 
-from . import queries
+from . import captcha, queries
 from .config import Settings
 from .db import get_session
 from .forms import RegisterForm, ReviewForm, SearchForm
@@ -86,15 +117,28 @@ def healthz() -> tuple[str, int, dict[str, str]]:
     return "ok", 200, {"Content-Type": "text/plain"}
 
 
+def _render_register(form: RegisterForm) -> str:
+    """Show the form with a fresh captcha (an answered one is used up)."""
+    challenge = captcha.new_challenge(get_session())
+    form.captcha_id.data = challenge.id
+    form.captcha.data = ""
+    return render_template("register.html", form=form)
+
+
 @bp.route("/register", methods=["GET", "POST"])
 def register() -> str | Response:
     """Registration form."""
     form = RegisterForm()
     if not form.validate_on_submit():
-        return render_template("register.html", form=form)
+        return _render_register(form)
     if form.website.data:
         # Bots get the same answer as people, so they learn nothing.
         return redirect(url_for("main.submitted"))
+    if not captcha.check_answer(get_session(), form.captcha_id.data, form.captcha.data):
+        form.captcha.errors = [
+            "That did not match the picture. Please try the new one below."
+        ]
+        return _render_register(form)
 
     upload_path = settings().upload_path
     saved: dict[str, str | None] = {}
@@ -110,7 +154,7 @@ def register() -> str | Response:
         for name in saved.values():
             delete_photo(upload_path, name)
         form.left_photo.errors = [*form.left_photo.errors, str(exc)]
-        return render_template("register.html", form=form)
+        return _render_register(form)
 
     token = secrets.token_urlsafe(32)
     pistol = Pistol(
@@ -131,6 +175,19 @@ def register() -> str | Response:
     review_url = settings().public_url + url_for("main.review", token=token)
     send_review_email(settings().email, pistol, review_url)
     return redirect(url_for("main.submitted"))
+
+
+@bp.get("/captcha/<challenge_id>.png")
+def captcha_image(challenge_id: str) -> FlaskResponse:
+    """The picture for a captcha challenge that is still open."""
+    if not re.match(captcha.ID_PATTERN, challenge_id):
+        abort(404)
+    challenge = captcha.find_challenge(get_session(), challenge_id)
+    if challenge is None:
+        abort(404)
+    response = FlaskResponse(captcha.render_png(challenge.answer), mimetype="image/png")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.get("/submitted")

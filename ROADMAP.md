@@ -32,6 +32,10 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
       CSP, bound SQL parameters, honeypot, nginx rate limit on /register
 - [x] `make start` / `make stop` for local testing (Flask's built-in server)
 - [x] `make database-reset` to clear test data (registrations and photos)
+- [x] Self-hosted image captcha on registration (single use, 30-minute expiry,
+      no third party, no JavaScript); nginx rate limit on captcha images
+- [x] Debian package runs the database migrations on every install and upgrade
+      (installer test proves an upgrade brings an older schema forward)
 
 ## Phase 3: Quality, release and packaging (built 2026-12-11)
 
@@ -44,10 +48,15 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 - [x] Debian package with vendored wheels, nginx config with a separate TLS snippet
 - [x] Dependabot for pip and GitHub Actions
 - [x] SonarQube Cloud analysis on each release
+- [x] Copyright and BSD 3-Clause header on every source file, audited by
+      `make headers-check` (pre-push hook, `make release`, CI); version,
+      copyright and license in every page footer
 - [x] Coverage badge generated locally and committed by `make release`
 - [ ] Create the Launchpad PPA and the GitHub secrets/variables ([docs/release-setup.md](docs/release-setup.md))
 - [ ] Create the SonarQube Cloud project, turn off Automatic Analysis
-- [ ] First release (`make release` → v1.0.0.0) and a successful PPA build
+- [~] First release: v1.0.0.1's package build failed (DEBFULLNAME/DEBEMAIL
+      were empty); the workflow now reads them from the signing key
+- [ ] A successful PPA build
 - [ ] Revisit the `.snyk` exceptions (Pillow, PyYAML) before 2027-01-31
 
 ## Phase 4: Operations

@@ -1,3 +1,34 @@
+{#-
+Copyright (c) 2026 Bryan C. Everly
+All rights reserved.
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-#}
+
 {% extends "base.html" %}
 {% block title %}Register a pistol · M70 Serial Numbers{% endblock %}
 {% macro field(f, hint="") %}
@@ -23,6 +54,16 @@
   {{ field(form.notes, "Finish, markings, importer, grips, anything of interest.", rows=5, maxlength=2000) }}
   {{ field(form.left_photo, "JPEG, PNG or WebP. Make sure the full serial number is not readable.", accept="image/jpeg,image/png,image/webp") }}
   {{ field(form.right_photo, "", accept="image/jpeg,image/png,image/webp") }}
+  <div class="field captcha{% if form.captcha.errors %} has-error{% endif %}">
+    {{ form.captcha_id() }}
+    <img src="{{ url_for('main.captcha_image', challenge_id=form.captcha_id.data) }}"
+         width="200" height="70" alt="Characters to type into the box below">
+    {{ form.captcha.label }}
+    {{ form.captcha(size=8, maxlength=10, autocomplete="off", autocapitalize="characters", spellcheck="false") }}
+    <small>Letters are not case-sensitive. Can't read it?
+      <a href="{{ url_for('main.register') }}">Get a new picture</a> (clears the form).</small>
+    {% for e in form.captcha.errors %}<p class="error">{{ e }}</p>{% endfor %}
+  </div>
   <div class="hp" aria-hidden="true">{{ form.website.label }} {{ form.website(tabindex="-1", autocomplete="off") }}</div>
   {{ form.submit(class_="button") }}
 </form>

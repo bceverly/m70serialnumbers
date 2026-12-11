@@ -3,7 +3,7 @@ Upstream-Name: m70serialnumbers
 Source: https://github.com/bceverly/m70serialnumbers
 
 Files: *
-Copyright: 2026 bceverly
+Copyright: 2026 Bryan C. Everly
 License: BSD-3-Clause
 
 Files: m70serialnumbers/static/m70-pistol.jpg

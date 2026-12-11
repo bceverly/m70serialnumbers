@@ -1,3 +1,32 @@
+# Copyright (c) 2026 Bryan C. Everly
+# All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 # Release: runs on a version tag (pushed by `make release` or
 # `make force-release`) and nothing else.
 #
@@ -117,6 +146,10 @@ jobs:
         env:
           GPG_PRIVATE_KEY: ${{ secrets.LAUNCHPAD_GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.LAUNCHPAD_GPG_PASSPHRASE }}
+          # Optional repository variables; when unset, the name and email
+          # come from the signing key's user ID, which they must match anyway.
+          VAR_DEBFULLNAME: ${{ vars.DEBFULLNAME }}
+          VAR_DEBEMAIL: ${{ vars.DEBEMAIL }}
         run: |
           set -eu
           mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
@@ -128,15 +161,21 @@ jobs:
           echo "$KEYID:6:" | gpg --batch --import-ownertrust
           echo test | gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
             --local-user "$KEYID" --armor --detach-sign --output /dev/null
+          KEY_UID="$(gpg --list-secret-keys --with-colons | awk -F: '/^uid:/ {print $10; exit}')"
+          KEY_NAME="${KEY_UID% <*}"
+          KEY_EMAIL="$(printf '%s' "$KEY_UID" | sed -n 's/.*<\(.*\)>.*/\1/p')"
+          DEBFULLNAME="${VAR_DEBFULLNAME:-$KEY_NAME}"
+          DEBEMAIL="${VAR_DEBEMAIL:-$KEY_EMAIL}"
+          if [ -z "$DEBFULLNAME" ] || [ -z "$DEBEMAIL" ]; then
+            echo "::error::No maintainer name/email: set the DEBFULLNAME and DEBEMAIL variables, or give the key a 'Name <email>' user ID."
+            exit 1
+          fi
+          echo "DEBFULLNAME=$DEBFULLNAME" >> "$GITHUB_ENV"
+          echo "DEBEMAIL=$DEBEMAIL" >> "$GITHUB_ENV"
+          echo "Signing as $DEBFULLNAME <$DEBEMAIL> with $KEYID"
       - name: Build the binary package
-        env:
-          DEBFULLNAME: ${{ vars.DEBFULLNAME }}
-          DEBEMAIL: ${{ vars.DEBEMAIL }}
         run: scripts/build-deb.sh
       - name: Build the signed source package
-        env:
-          DEBFULLNAME: ${{ vars.DEBFULLNAME }}
-          DEBEMAIL: ${{ vars.DEBEMAIL }}
         run: scripts/build-deb.sh --source
       - name: Collect the artifacts
         run: |
