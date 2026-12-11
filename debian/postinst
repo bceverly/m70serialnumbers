@@ -52,6 +52,8 @@ case "$1" in
     fi
     install -d -o root -g "$APP_USER" -m 0750 "$CONFIG_DIR"
     install -d -o "$APP_USER" -g "$APP_USER" -m 0750 "$DATA_DIR" "$DATA_DIR/photos"
+    # The site's nginx error log (critical errors only; a day kept).
+    install -d -o root -g adm -m 0750 /var/log/m70serialnumbers
 
     FRESH=no
     if [ ! -f "$CONFIG" ]; then

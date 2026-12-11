@@ -105,6 +105,7 @@ HASH_NAMES = {
     "debian/postrm",
     "debian/source/options",
     ".githooks/pre-push",
+    "deploy/logrotate/m70serialnumbers",
 }
 
 # Lines are compared with their comment markers removed.

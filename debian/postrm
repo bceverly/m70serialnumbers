@@ -37,6 +37,7 @@ case "$1" in
     rm -rf /etc/m70serialnumbers
     rm -f /etc/nginx/snippets/m70serialnumbers-ssl.conf
     rm -f /etc/nginx/sites-enabled/m70serialnumbers
+    rm -rf /var/log/m70serialnumbers
     if getent passwd m70serialnumbers >/dev/null; then
       deluser --system --quiet m70serialnumbers || true
     fi
