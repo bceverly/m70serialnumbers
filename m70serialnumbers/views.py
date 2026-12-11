@@ -163,6 +163,7 @@ def register() -> str | Response:
         serial_digit_count=form.serial_digit_count.data,
         date_code=form.date_code.data or None,
         production_year=form.production_year.data,
+        trigger_pull_lb=form.trigger_pull_lb,
         notes=form.notes.data or None,
         frame_marking=form.frame_marking.data or None,
         slide_marking=form.slide_marking.data or None,

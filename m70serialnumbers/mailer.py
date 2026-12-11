@@ -59,6 +59,7 @@ def build_review_message(
         f"({pistol.serial_digit_count} digits)",
         f"Date code:       {pistol.date_code or '-'}",
         f"Production year: {pistol.production_year or '-'}",
+        f"Trigger pull:    {pistol.trigger_pull or '-'}",
         "Electropencil markings:",
         *(f"  {where}: {what or '-'}" for where, what in pistol.markings),
         f"Photos:          left={'yes' if pistol.left_photo else 'no'}, "

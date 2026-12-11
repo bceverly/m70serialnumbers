@@ -34,6 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   <dt>Digits in serial</dt><dd>{{ pistol.serial_digit_count }}</dd>
   <dt>Date code</dt><dd>{{ pistol.date_code or "—" }}</dd>
   <dt>Year of production</dt><dd>{{ pistol.production_year or "unknown" }}</dd>
+  <dt>Trigger pull</dt><dd>{{ pistol.trigger_pull or "—" }}</dd>
   {%- for where, what in pistol.markings %}
   <dt>Electro-pencil Markings - {{ where }}</dt><dd class="mono">{{ what or "—" }}</dd>
   {%- endfor %}

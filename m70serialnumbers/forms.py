@@ -65,6 +65,11 @@ DATE_CODE = Regexp(
 )
 
 
+TRIGGER_PULL = Regexp(
+    r"^\d{1,2}(\.\d{1,2})?$", message="Enter the weight in pounds, e.g. 5.5."
+)
+MIN_TRIGGER_PULL_LB = 1
+MAX_TRIGGER_PULL_LB = 25
 MARKING = Regexp(
     r"^[A-Za-z0-9 ./#-]*$",
     message="Use only letters, digits, spaces, dots, slashes, dashes and #.",
@@ -153,6 +158,16 @@ class RegisterForm(FlaskForm):
     slide_marking = _marking_field("Slide (underside, in the barrel channel)")
     barrel_marking = _marking_field("Barrel")
     fire_control_marking = _marking_field("Fire control group")
+    # Text, not FloatField: float() would accept "nan" and "inf", which slip
+    # past range checks. The pattern allows only plain numbers.
+    trigger_pull = StringField(
+        "Trigger pull weight, in pounds",
+        filters=[_strip],
+        validators=[
+            Optional(),
+            TRIGGER_PULL,
+        ],
+    )
     notes = TextAreaField(
         "Other notes", filters=[clean_text], validators=[Optional(), Length(max=2000)]
     )
@@ -190,6 +205,21 @@ class RegisterForm(FlaskForm):
                 field.errors = [*field.errors, MARKING_HINT]
                 valid = False
         return valid
+
+    @property
+    def trigger_pull_lb(self) -> float | None:
+        """The validated trigger pull as a number of pounds, or None."""
+        return float(self.trigger_pull.data) if self.trigger_pull.data else None
+
+    def validate_trigger_pull(self, field: StringField) -> None:
+        """A believable measurement for a pistol trigger."""
+        if not field.data or not TRIGGER_PULL.regex.match(field.data):
+            return
+        if not MIN_TRIGGER_PULL_LB <= float(field.data) <= MAX_TRIGGER_PULL_LB:
+            raise ValidationError(
+                f"Enter a weight between {MIN_TRIGGER_PULL_LB} and "
+                f"{MAX_TRIGGER_PULL_LB} pounds."
+            )
 
     def validate_production_year(self, field: IntegerField) -> None:
         """The year must fall within the pistol's production history."""

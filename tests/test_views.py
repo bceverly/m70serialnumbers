@@ -417,3 +417,44 @@ def test_marking_character_set(app, client):
     assert response.status_code == 200
     assert "Use only letters, digits" in response.get_data(as_text=True)
     assert not all_pistols(app)
+
+
+def test_trigger_pull_is_stored_and_shown(app, client, sent):
+    """The trigger pull is saved in pounds and shown with kilograms."""
+    response = client.post("/register", data=registration(app, trigger_pull="5.5"))
+    assert response.status_code == 302
+    (pistol,) = all_pistols(app)
+    assert pistol.trigger_pull_lb == 5.5
+    assert pistol.trigger_pull == "5.5 lb (2.49 kg)"
+    _, url = sent[0]
+    page = client.get(f"/review/{review_token(url)}").get_data(as_text=True)
+    assert "5.5 lb (2.49 kg)" in page
+
+
+def test_trigger_pull_is_optional(app, client, sent):
+    """Left blank, nothing is stored."""
+    client.post("/register", data=registration(app, trigger_pull=""))
+    (pistol,) = all_pistols(app)
+    assert pistol.trigger_pull_lb is None
+    assert pistol.trigger_pull is None
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize(
+    "value, message",
+    [
+        ("nan", "Enter the weight in pounds"),
+        ("inf", "Enter the weight in pounds"),
+        ("-3", "Enter the weight in pounds"),
+        ("5.555", "Enter the weight in pounds"),
+        ("5 lb", "Enter the weight in pounds"),
+        ("0.5", "between 1 and 25"),
+        ("40", "between 1 and 25"),
+    ],
+)
+def test_trigger_pull_must_be_a_believable_number(app, client, value, message):
+    """Only plain numbers in a sensible range are accepted."""
+    response = client.post("/register", data=registration(app, trigger_pull=value))
+    assert response.status_code == 200
+    assert message in response.get_data(as_text=True)
+    assert not all_pistols(app)

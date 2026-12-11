@@ -45,6 +45,7 @@ PISTOL = Pistol(
     serial_digit_count=6,
     left_photo="a.jpg",
     barrel_marking="17",
+    trigger_pull_lb=6.0,
     review_token_hash="x",
 )
 
@@ -91,6 +92,7 @@ def test_message_contents():
     assert "https://x/review/t" in body
     assert "left=yes, right=no" in body
     assert "Barrel: 17" in body
+    assert "Trigger pull:    6 lb (2.72 kg)" in body
     assert "Frame (inside the magazine well): -" in body
 
 

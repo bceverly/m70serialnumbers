@@ -33,13 +33,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 def utcnow() -> datetime:
     """Current time in UTC."""
     return datetime.now(UTC)
+
+
+POUND_IN_KG = 0.45359237
 
 
 class Base(DeclarativeBase):  # pylint: disable=too-few-public-methods
@@ -62,6 +65,8 @@ class Pistol(Base):
     date_code: Mapped[str | None] = mapped_column(String(32))
     production_year: Mapped[int | None] = mapped_column(Integer, index=True)
     notes: Mapped[str | None] = mapped_column(Text)
+    # Measured trigger pull in pounds, to two decimal places.
+    trigger_pull_lb: Mapped[float | None] = mapped_column(Float)
     # Electropencil numbers on the major parts, as written (matching or not).
     frame_marking: Mapped[str | None] = mapped_column(String(32))
     slide_marking: Mapped[str | None] = mapped_column(String(32))
@@ -82,6 +87,14 @@ class Pistol(Base):
         hidden = "x" * max(self.serial_digit_count - 3, 0)
         prefix = f"{self.serial_letter}-" if self.serial_letter else ""
         return f"{prefix}{self.serial_first3}{hidden}"
+
+    @property
+    def trigger_pull(self) -> str | None:
+        """The trigger pull for display, e.g. "5.5 lb (2.49 kg)"."""
+        if self.trigger_pull_lb is None:
+            return None
+        kilograms = self.trigger_pull_lb * POUND_IN_KG
+        return f"{self.trigger_pull_lb:g} lb ({kilograms:.2f} kg)"
 
     @property
     def markings(self) -> list[tuple[str, str | None]]:

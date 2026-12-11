@@ -51,6 +51,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   {{ field(form.serial_digit_count, "e.g. 6 for D-240399.", min=3, max=10) }}
   {{ field(form.date_code, "Often a two-digit year stamped at the bottom of the magazine well.", maxlength=32) }}
   {{ field(form.production_year, "Only if you know it, e.g. from import paperwork.") }}
+  {{ field(form.trigger_pull, "Measured with a trigger gauge, e.g. 5.5. From kilograms, multiply by 2.2.", size=6, maxlength=5, inputmode="decimal") }}
   <fieldset class="markings">
     <legend>Electropencil markings (optional)</legend>
     <p class="hint">Numbers hand-engraved on the parts, often to match the
