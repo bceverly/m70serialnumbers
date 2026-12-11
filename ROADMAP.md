@@ -31,6 +31,7 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 - [x] Input hardening: validation, invisible-character stripping, CSRF,
       CSP, bound SQL parameters, honeypot, nginx rate limit on /register
 - [x] `make start` / `make stop` for local testing (Flask's built-in server)
+- [x] `make database-reset` to clear test data (registrations and photos)
 
 ## Phase 3: Quality, release and packaging (built 2026-12-11)
 
@@ -43,6 +44,7 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 - [x] Debian package with vendored wheels, nginx config with a separate TLS snippet
 - [x] Dependabot for pip and GitHub Actions
 - [x] SonarQube Cloud analysis on each release
+- [x] Coverage badge generated locally and committed by `make release`
 - [ ] Create the Launchpad PPA and the GitHub secrets/variables ([docs/release-setup.md](docs/release-setup.md))
 - [ ] Create the SonarQube Cloud project, turn off Automatic Analysis
 - [ ] First release (`make release` → v1.0.0.0) and a successful PPA build

@@ -60,8 +60,27 @@ approve each PPA upload by hand.
 alerts*, *Dependabot security updates* and *CodeQL* (the workflow runs it;
 GitHub needs code scanning enabled to show the results).
 
-**Settings → Branches**: optionally protect `main` and require the `CI` and
-`Security` checks for pull requests (Dependabot's included).
+**Settings → Rules → Rulesets → New ruleset → New branch ruleset**, to
+protect `main`:
+
+- Name `protect-main`, Enforcement status **Active**.
+- **Bypass list → Add bypass → Repository admin**, set to *Always allow*.
+  `make release` pushes its version-bump commit straight to `main`; without
+  this bypass the rules below would reject it.
+- **Target branches → Add target → Include default branch**.
+- Rules:
+  - **Restrict deletions**
+  - **Block force pushes**
+  - **Require a pull request before merging**, required approvals `0` (a
+    solo project cannot approve its own PRs; this still forces Dependabot's
+    and anyone else's changes through a PR)
+  - **Require status checks to pass**: add `Lint`, `Unit tests`,
+    `Migrations`, `make security` and `CodeQL`. A check only appears in the
+    picker after it has run once, so push first.
+
+Optionally a second ruleset, **New tag ruleset** `protect-release-tags`,
+targeting `v*`, with **Restrict updates** and **Restrict deletions** (same
+Repository admin bypass), so a published release tag cannot be moved.
 
 The GitHub token the workflows use is built in; nothing to create for it.
 

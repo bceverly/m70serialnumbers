@@ -18,7 +18,7 @@
 #   2. Runs make lint, make security and make test, once.
 #   3. Shows the next version and asks for confirmation.
 #   4. Writes the version into pyproject.toml and m70serialnumbers/__init__.py,
-#      commits, and pushes the branch.
+#      refreshes docs/images/coverage.svg, commits, and pushes the branch.
 #   5. Tags that commit (the tip) and pushes the tag.
 #
 # The tag push starts the Release workflow on GitHub: it waits for CI and
@@ -69,6 +69,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   die "Uncommitted changes. Commit or stash them first."
 fi
 
+UPDATE_BADGE=""
 FORCE=""
 [ "${M70_FORCE_RELEASE:-0}" = 1 ] && FORCE=1
 
@@ -83,6 +84,7 @@ else
   make --no-print-directory security || die "make security failed; nothing was changed."
   make --no-print-directory test     || die "make test failed; nothing was changed."
   PUSH_FLAGS=()
+  UPDATE_BADGE=1
 fi
 # The pre-push hook sees this and does not run the same checks again.
 export M70_RELEASE_CHECKED=1
@@ -101,9 +103,16 @@ grep -q "^version = \"$NEXT\"" pyproject.toml || die "Could not update pyproject
 grep -q "^__version__ = \"$NEXT\"" m70serialnumbers/__init__.py \
   || die "Could not update m70serialnumbers/__init__.py."
 ok "pyproject.toml and m70serialnumbers/__init__.py -> $NEXT"
+VERSION_FILES=(pyproject.toml m70serialnumbers/__init__.py)
+# The coverage badge comes from the test run above; a forced release ran no
+# tests, so it keeps the previous badge.
+if [ -n "$UPDATE_BADGE" ]; then
+  .venv/bin/python scripts/coverage_badge.py || die "Could not write the coverage badge."
+  VERSION_FILES+=(docs/images/coverage.svg)
+fi
 
 bold "Publishing"
-git add pyproject.toml m70serialnumbers/__init__.py || die "git add failed."
+git add "${VERSION_FILES[@]}" || die "git add failed."
 if git diff --cached --quiet; then
   info "Version files already at $NEXT; nothing to commit."
 else

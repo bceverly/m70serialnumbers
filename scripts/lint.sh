@@ -8,7 +8,7 @@ set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 VENV=.venv
-PY_TARGETS=(m70serialnumbers migrations tests)
+PY_TARGETS=(m70serialnumbers migrations tests scripts)
 FAILED=()
 
 section() { printf '\n\033[1;94m▸ %s\033[0m\n' "$*"; }
@@ -23,8 +23,8 @@ fi
 section "black"
 if "$VENV/bin/black" --check -q "${PY_TARGETS[@]}"; then ok "formatted"; else bad black; fi
 
-section "pylint (application and migrations)"
-if "$VENV/bin/pylint" m70serialnumbers migrations; then ok "no messages"; else bad pylint; fi
+section "pylint (application, migrations and scripts)"
+if "$VENV/bin/pylint" m70serialnumbers migrations scripts/*.py; then ok "no messages"; else bad pylint; fi
 
 section "pylint (tests)"
 # pytest fixtures are injected by parameter name, which pylint reads as

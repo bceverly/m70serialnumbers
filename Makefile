@@ -58,6 +58,10 @@ migration: $(VENV_PY) config.yaml ## New migration from model changes: make migr
 	@if [ -z "$(m)" ]; then echo 'Usage: make migration m="what changed"' >&2; exit 1; fi
 	@$(VENV)/bin/alembic -c alembic.ini revision --autogenerate -m "$(m)"
 
+.PHONY: database-reset
+database-reset: $(VENV_PY) config.yaml ## Delete ALL registrations and photos (asks first; YES=1 skips the prompt)
+	@$(VENV_PY) -m m70serialnumbers.maintenance reset $(if $(YES),--yes,)
+
 ##@ Run locally
 
 .PHONY: start
@@ -107,6 +111,10 @@ lint-fix: $(VENV_PY) ## Reformat with black, then lint
 .PHONY: test
 test: $(VENV_PY) ## Unit tests; fails under 80% line coverage or on any skip or warning
 	@$(VENV)/bin/pytest
+
+.PHONY: coverage-badge
+coverage-badge: $(VENV_PY) ## Rewrite docs/images/coverage.svg from the last make test
+	@$(VENV_PY) scripts/coverage_badge.py
 
 .PHONY: security
 security: $(VENV_PY) ## semgrep, bandit, pip-audit, Snyk, gitleaks; any finding or missing tool fails

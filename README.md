@@ -1,5 +1,22 @@
 # m70serialnumbers
 
+[![CI](https://github.com/bceverly/m70serialnumbers/actions/workflows/ci.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/ci.yml)
+[![Security](https://github.com/bceverly/m70serialnumbers/actions/workflows/security.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/security.yml)
+[![Release](https://github.com/bceverly/m70serialnumbers/actions/workflows/release.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/release.yml)
+[![Coverage](docs/images/coverage.svg)](#quality-gates)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=bugs)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+<br>
+[![License: BSD 3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/flask-3.1-blue.svg)](https://flask.palletsprojects.com/)
+[![Ubuntu 26.04](https://img.shields.io/badge/ubuntu-26.04%20LTS-E95420.svg)](https://ubuntu.com/)
+[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![pylint](https://img.shields.io/badge/pylint-0%20messages-brightgreen.svg)](https://github.com/pylint-dev/pylint)
+[![Security: semgrep · bandit · pip-audit · snyk · gitleaks](https://img.shields.io/badge/security-semgrep%20%C2%B7%20bandit%20%C2%B7%20pip--audit%20%C2%B7%20snyk%20%C2%B7%20gitleaks-brightgreen.svg)](#quality-gates)
+
 ```text
   ____________________________________
  |____________________________|||||||||\_
@@ -12,23 +29,6 @@
                         |:::::::::::::|_|
                         |_____________|
 ```
-
-[![CI](https://github.com/bceverly/m70serialnumbers/actions/workflows/ci.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/ci.yml)
-[![Security](https://github.com/bceverly/m70serialnumbers/actions/workflows/security.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/security.yml)
-[![Release](https://github.com/bceverly/m70serialnumbers/actions/workflows/release.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/release.yml)
-[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=coverage)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
-[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=bugs)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
-[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
-[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
-<br>
-[![License: BSD 3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
-[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/flask-3.1-blue.svg)](https://flask.palletsprojects.com/)
-[![Ubuntu 26.04](https://img.shields.io/badge/ubuntu-26.04%20LTS-E95420.svg)](https://ubuntu.com/)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![pylint](https://img.shields.io/badge/pylint-0%20messages-brightgreen.svg)](https://github.com/pylint-dev/pylint)
-[![Security: semgrep · bandit · pip-audit · snyk · gitleaks](https://img.shields.io/badge/security-semgrep%20%C2%B7%20bandit%20%C2%B7%20pip--audit%20%C2%B7%20snyk%20%C2%B7%20gitleaks-brightgreen.svg)](#quality-gates)
 
 Serial number registry for Zastava(TM) M70 military surplus pistols in
 .32 ACP. Owners register what they know about their pistols, anonymously,
@@ -73,8 +73,10 @@ each registration is written to `server.log` instead of being emailed.
 | `make start` / `make stop` / `make logs` | Run the site locally |
 | `make migrate` | Create or upgrade the SQLite database (Alembic); path from `config.yaml` |
 | `make migration m="..."` | Generate a new migration from model changes |
+| `make database-reset` | Delete every registration and photo (keeps the schema); asks you to type YES, or `YES=1` to skip |
 | `make lint` | black, pylint, shellcheck; **any** message fails |
 | `make test` | pytest; fails under 80% line coverage, on any warning, and on any skipped test |
+| `make coverage-badge` | Rewrite `docs/images/coverage.svg` from the last test run (`make release` does this for you) |
 | `make security` | semgrep, bandit, pip-audit, Snyk, gitleaks; any finding or missing tool fails |
 | `make release [VERSION=1.2.3.4]` | lint + security + test, confirm (y/N), bump, commit, tag `v1.2.3.4`, push |
 | `make force-release [VERSION=1.2.3.4]` | Same, but no local checks and no pre-push hook; GitHub CI still gates publishing |
