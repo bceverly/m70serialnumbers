@@ -1,0 +1,18 @@
+# Keep local and generated files out of the source package. vendor/wheels is
+# deliberately included: a Launchpad builder has no network.
+tar-ignore = .git
+tar-ignore = .venv
+tar-ignore = .venv-semgrep
+tar-ignore = .pytest_cache
+tar-ignore = .security-reports
+tar-ignore = __pycache__
+tar-ignore = config.yaml
+tar-ignore = photos
+tar-ignore = *.db
+tar-ignore = *.db-shm
+tar-ignore = *.db-wal
+tar-ignore = *.log
+tar-ignore = .server.pid
+tar-ignore = .coverage
+tar-ignore = coverage.xml
+tar-ignore = debian/m70serialnumbers

@@ -1,0 +1,136 @@
+"""Web forms."""
+
+from __future__ import annotations
+
+import unicodedata
+from datetime import date
+
+from flask_wtf import FlaskForm
+from flask_wtf.file import FileAllowed, FileField
+from wtforms import IntegerField, StringField, SubmitField, TextAreaField
+from wtforms.validators import (
+    DataRequired,
+    Length,
+    NumberRange,
+    Optional,
+    Regexp,
+    ValidationError,
+)
+
+FIRST_PRODUCTION_YEAR = 1970
+IMAGE_TYPES = ["jpg", "jpeg", "png", "webp"]
+LETTER = Regexp(r"^[A-Za-z]$", message="Enter a single letter, or leave it blank.")
+THREE_DIGITS = Regexp(r"^\d{3}$", message="Enter exactly three digits.")
+
+
+DATE_CODE = Regexp(
+    r"^[A-Za-z0-9 ./-]*$",
+    message="Use only letters, digits, spaces, dots, slashes and dashes.",
+)
+
+
+def clean_text(value: str | None) -> str | None:
+    """Normalize Unicode and drop invisible or control characters.
+
+    Output is always escaped when shown, and the database is only reached with
+    bound parameters; this keeps stored text plain and readable as well, so
+    nothing hidden can ride along into pages or the review email.
+    """
+    if not isinstance(value, str):
+        return value
+    value = unicodedata.normalize("NFC", value).replace("\r\n", "\n")
+    # Drops control (NUL, escapes), format (zero-width, bidirectional
+    # overrides), surrogate and private-use characters; keeps newline and tab.
+    value = "".join(
+        ch
+        for ch in value
+        if ch in "\n\t" or unicodedata.category(ch) not in {"Cc", "Cf", "Cs", "Co"}
+    )
+    return value.strip()
+
+
+def _strip(value: str | None) -> str | None:
+    value = clean_text(value)
+    return " ".join(value.split()) if value else value
+
+
+def _upper(value: str | None) -> str | None:
+    value = _strip(value)
+    return value.upper() if value else value
+
+
+class RegisterForm(FlaskForm):
+    """Register a pistol."""
+
+    serial_letter = StringField(
+        "Serial letter prefix", filters=[_upper], validators=[Optional(), LETTER]
+    )
+    serial_first3 = StringField(
+        "First three digits of the serial number",
+        filters=[_strip],
+        validators=[DataRequired(), THREE_DIGITS],
+    )
+    serial_digit_count = IntegerField(
+        "Total number of digits in the serial number",
+        validators=[DataRequired(), NumberRange(min=3, max=10)],
+    )
+    date_code = StringField(
+        "Date code (bottom of the magazine well)",
+        filters=[_strip],
+        validators=[Optional(), Length(max=32), DATE_CODE],
+    )
+    production_year = IntegerField(
+        "Year of production, if known", validators=[Optional()]
+    )
+    notes = TextAreaField(
+        "Other notes", filters=[clean_text], validators=[Optional(), Length(max=2000)]
+    )
+    left_photo = FileField(
+        "Photo of the left side (optional)",
+        validators=[FileAllowed(IMAGE_TYPES, "Photos must be JPEG, PNG or WebP.")],
+    )
+    right_photo = FileField(
+        "Photo of the right side (optional)",
+        validators=[FileAllowed(IMAGE_TYPES, "Photos must be JPEG, PNG or WebP.")],
+    )
+    # A field people cannot see; anything filling it in is a bot.
+    website = StringField("Leave this empty")
+    submit = SubmitField("Submit for review")
+
+    def validate_production_year(self, field: IntegerField) -> None:
+        """The year must fall within the pistol's production history."""
+        if field.data is None:
+            return
+        latest = date.today().year
+        if not FIRST_PRODUCTION_YEAR <= field.data <= latest:
+            raise ValidationError(
+                f"Enter a year between {FIRST_PRODUCTION_YEAR} and {latest}."
+            )
+
+
+class SearchForm(FlaskForm):
+    """Find the closest registered examples to a partial serial."""
+
+    class Meta:  # pylint: disable=too-few-public-methods
+        """A read-only GET form needs no CSRF token."""
+
+        csrf = False
+
+    letter = StringField(
+        "Letter prefix", filters=[_upper], validators=[Optional(), LETTER]
+    )
+    first3 = StringField(
+        "First three digits",
+        filters=[_strip],
+        validators=[DataRequired(), THREE_DIGITS],
+    )
+    digit_count = IntegerField(
+        "Total digits", validators=[Optional(), NumberRange(min=3, max=10)]
+    )
+
+
+class ReviewForm(FlaskForm):
+    """Approve or delete a pending registration."""
+
+    approve = SubmitField("Approve")
+    delete = SubmitField("Delete")

@@ -1,0 +1,42 @@
+[Unit]
+Description=m70serialnumbers registry (gunicorn)
+Documentation=https://github.com/bceverly/m70serialnumbers
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=m70serialnumbers
+Group=m70serialnumbers
+WorkingDirectory=/opt/m70serialnumbers
+Environment=M70_CONFIG=/etc/m70serialnumbers/config.yaml
+Environment=PYTHONUNBUFFERED=1
+# Two workers fit the smallest droplet's memory comfortably. Only nginx on
+# this machine can reach it.
+ExecStart=/opt/m70serialnumbers/.venv/bin/gunicorn --workers 2 \
+    --bind 127.0.0.1:8070 --access-logfile - --forwarded-allow-ips 127.0.0.1 \
+    m70serialnumbers.wsgi:app
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+ReadWritePaths=/var/lib/m70serialnumbers
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

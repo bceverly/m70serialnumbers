@@ -1,0 +1,9 @@
+<form class="search-form" method="get" action="{{ url_for('main.search') }}">
+  <label>{{ form.letter.label.text }}
+    {{ form.letter(size=2, maxlength=1, placeholder="D") }}</label>
+  <label>{{ form.first3.label.text }}
+    {{ form.first3(size=4, maxlength=3, inputmode="numeric", placeholder="240") }}</label>
+  <label>{{ form.digit_count.label.text }}
+    {{ form.digit_count(size=3, min=3, max=10, placeholder="6") }}</label>
+  <button type="submit">Find closest</button>
+</form>

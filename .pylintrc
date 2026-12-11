@@ -1,0 +1,24 @@
+# pylint settings. Every message pylint emits fails `make lint`: there is no
+# score threshold, and the list of disabled checks below is kept short and
+# justified.
+[MAIN]
+ignore=.venv,.venv-semgrep,vendor,debian
+jobs=0
+py-version=3.14
+load-plugins=
+
+[MESSAGES CONTROL]
+disable=
+    # Black owns formatting.
+    line-too-long,
+
+[REPORTS]
+reports=no
+score=no
+
+[TYPECHECK]
+# Alembic fills these modules in at run time.
+generated-members=alembic.context.*,alembic.op.*,context.*,op.*
+
+[DESIGN]
+max-args=6

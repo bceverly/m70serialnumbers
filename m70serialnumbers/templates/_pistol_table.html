@@ -1,0 +1,20 @@
+<table class="grid">
+  <thead>
+    <tr>
+      <th>Serial</th><th>Digits</th><th>Date code</th>
+      <th>Year</th><th>Photos</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in pistols %}
+    <tr>
+      <td class="mono">{{ p.masked_serial }}</td>
+      <td>{{ p.serial_digit_count }}</td>
+      <td>{{ p.date_code or "—" }}</td>
+      <td>{% if p.production_year %}<a href="{{ url_for('main.year', year=p.production_year) }}">{{ p.production_year }}</a>{% else %}—{% endif %}</td>
+      <td>{{ "yes" if p.left_photo or p.right_photo else "no" }}</td>
+      <td><a href="{{ url_for('main.pistol_detail', pistol_id=p.id) }}">Details</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

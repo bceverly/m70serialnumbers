@@ -1,0 +1,37 @@
+[project]
+name = "m70serialnumbers"
+version = "0.1.0.0"
+description = "Anonymous registry of Zastava M70 pistol serial number ranges"
+license = "BSD-3-Clause"
+requires-python = ">=3.14"
+readme = "README.md"
+
+[tool.black]
+line-length = 88
+target-version = ["py314"]
+extend-exclude = '''/(vendor|debian)/'''
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+  "-ra",
+  "--strict-markers",
+  "--strict-config",
+  "--cov=m70serialnumbers",
+  "--cov-report=term-missing",
+  "--cov-report=xml:coverage.xml",
+  "--cov-fail-under=80",
+]
+# Every warning is a test failure.
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["m70serialnumbers"]
+omit = ["m70serialnumbers/wsgi.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", ".venv-semgrep", "vendor", "debian"]

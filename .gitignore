@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local settings (secrets) and runtime files
+config.yaml
+m70.db*
+photos/
+server.log
+.server.pid
+.security-reports/
+.venv-semgrep/
+vendor/
+debian/control
+debian/changelog
+debian/files
+debian/m70serialnumbers/
+debian/.debhelper/
+debian/*.substvars
+debian/*.debhelper.log
+debian/*.debhelper
+debian/debhelper-build-stamp
+debian/m70serialnumbers.service

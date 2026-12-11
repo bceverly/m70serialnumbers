@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Review · M70 Serial Numbers{% endblock %}
+{% block content %}
+<h1>Review registration</h1>
+<p>Status: <strong>{{ "approved" if pistol.approved else "waiting for review" }}</strong></p>
+{% include "_pistol_facts.html" %}
+<div class="photos">
+  {% for side in ("left", "right") %}{% if pistol.photo_name(side) %}
+  <figure>
+    <img src="{{ url_for('main.review_photo', token=token, side=side) }}" alt="{{ side|capitalize }} side">
+    <figcaption>{{ side|capitalize }} side</figcaption>
+  </figure>
+  {% endif %}{% endfor %}
+</div>
+<form method="post" class="review-actions">
+  {{ form.hidden_tag() }}
+  {% if not pistol.approved %}{{ form.approve(class_="button") }}{% endif %}
+  {{ form.delete(class_="button danger") }}
+</form>
+{% endblock %}

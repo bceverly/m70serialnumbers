@@ -1,0 +1,38 @@
+# m70serialnumbers settings. Copy to config.yaml (development) or
+# /etc/m70serialnumbers/config.yaml (the Debian package creates that one for
+# you) and keep it mode 600: it holds the Gmail app password.
+#
+# Relative paths are relative to the directory this file is in.
+
+database:
+  # SQLite database file. `make migrate` creates and upgrades it.
+  path: m70.db
+
+uploads:
+  # Where uploaded photos are stored (re-encoded, metadata stripped).
+  path: photos
+  max_upload_mb: 20
+
+site:
+  # The address people use; review links in emails are built from it.
+  public_url: http://localhost:5000
+  # Signs the session and form tokens. Generate one with:
+  #   python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+  secret_key: CHANGE-ME-CHANGE-ME-CHANGE-ME-CHANGE-ME
+  # Rows per page on the year listings.
+  page_size: 25
+
+email:
+  # With enabled: false nothing is sent and the review link is written to the
+  # log instead, which is what you want in development.
+  enabled: false
+  # Gmail: turn on 2-Step Verification for the account, then create an App
+  # Password at https://myaccount.google.com/apppasswords and paste it below.
+  # Your normal Gmail password will not work.
+  smtp_host: smtp.gmail.com
+  smtp_port: 587
+  username: you@gmail.com
+  password: CHANGE-ME
+  sender: you@gmail.com
+  # Who receives the "please review this registration" emails.
+  admin_address: you@gmail.com

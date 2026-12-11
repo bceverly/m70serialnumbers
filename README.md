@@ -1,2 +1,126 @@
 # m70serialnumbers
-Serial Number Registration Site for Zastava(TM) M70 Military Surplus Pistols
+
+```text
+  ____________________________________
+ |____________________________|||||||||\_
+ |  ZASTAVA M70  7.65mm  o    |||||||||  |
+ |____________________________|||||||||__|
+        |___    _____________________   |
+            \  /  _)    |:::::::::::::| |
+             \/__/      |:::::::::::::| |
+                        |:::::::::::::| |
+                        |:::::::::::::|_|
+                        |_____________|
+```
+
+[![CI](https://github.com/bceverly/m70serialnumbers/actions/workflows/ci.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/ci.yml)
+[![Security](https://github.com/bceverly/m70serialnumbers/actions/workflows/security.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/security.yml)
+[![Release](https://github.com/bceverly/m70serialnumbers/actions/workflows/release.yml/badge.svg)](https://github.com/bceverly/m70serialnumbers/actions/workflows/release.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=coverage)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=bugs)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=bceverly_m70serialnumbers&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=bceverly_m70serialnumbers)
+<br>
+[![License: BSD 3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
+[![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/flask-3.1-blue.svg)](https://flask.palletsprojects.com/)
+[![Ubuntu 26.04](https://img.shields.io/badge/ubuntu-26.04%20LTS-E95420.svg)](https://ubuntu.com/)
+[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![pylint](https://img.shields.io/badge/pylint-0%20messages-brightgreen.svg)](https://github.com/pylint-dev/pylint)
+[![Security: semgrep · bandit · pip-audit · snyk · gitleaks](https://img.shields.io/badge/security-semgrep%20%C2%B7%20bandit%20%C2%B7%20pip--audit%20%C2%B7%20snyk%20%C2%B7%20gitleaks-brightgreen.svg)](#quality-gates)
+
+Serial number registry for Zastava(TM) M70 military surplus pistols in
+.32 ACP. Owners register what they know about their pistols, anonymously,
+so the community can work out when and in what order they were made.
+
+Live site: <https://m70serialnumbers.com>
+
+## What the site does
+
+- **Register a pistol** without an account. Only a *partial* serial is
+  kept: the letter prefix (if any), the first three digits and the total
+  number of digits. Optional: the date code from the bottom of the magazine
+  well, the production year, notes, and photos of the left and right sides.
+- **Review before publishing.** Each registration emails the administrator
+  a private link to approve or delete it. Nothing appears until approved.
+- **Date your pistol.** Search by letter and first three digits to see the
+  closest registered examples.
+- **Browse by year.** The home page shows the total count and every
+  production year on record; each year opens a paged table.
+
+Photos are re-encoded on upload, which strips all metadata (including GPS
+location). nginx's access log leaves out client IP addresses.
+
+## Running it locally
+
+Ubuntu 26.04 (Python 3.14):
+
+```sh
+make install-dev   # system packages, .venv, scanners, config.yaml, database, git hooks
+make start         # http://127.0.0.1:5000 (Flask's built-in server, auto-reload)
+make logs          # follow server.log; review links are printed here
+make stop
+```
+
+The development `config.yaml` has email turned off, so the review link for
+each registration is written to `server.log` instead of being emailed.
+
+## Make targets
+
+| Target | What it does |
+|---|---|
+| `make start` / `make stop` / `make logs` | Run the site locally |
+| `make migrate` | Create or upgrade the SQLite database (Alembic); path from `config.yaml` |
+| `make migration m="..."` | Generate a new migration from model changes |
+| `make lint` | black, pylint, shellcheck; **any** message fails |
+| `make test` | pytest; fails under 80% line coverage, on any warning, and on any skipped test |
+| `make security` | semgrep, bandit, pip-audit, Snyk, gitleaks; any finding or missing tool fails |
+| `make release [VERSION=1.2.3.4]` | lint + security + test, confirm (y/N), bump, commit, tag `v1.2.3.4`, push |
+| `make force-release [VERSION=1.2.3.4]` | Same, but no local checks and no pre-push hook; GitHub CI still gates publishing |
+| `make deb` / `make deb-test` | Build the .deb / install it in a clean 26.04 container and check it |
+
+Versions have four numbers. `make release` with no `VERSION` adds one to the
+last number of the highest tag (the first release is `v1.0.0.0`). A `v` in
+`VERSION` is accepted and ignored.
+
+## Quality gates
+
+- **pre-push hook** (installed by `make install-dev` or `make install-hooks`):
+  runs `make lint`, `make security` and `make test` before every push.
+- **GitHub Actions**: `CI` (lint, tests, migrations) and `Security` (make
+  security, CodeQL; also weekly) on every push and pull request.
+- **Release workflow** on each `v*` tag: waits for CI and Security to pass on
+  the tagged commit, builds the .deb on Ubuntu 26.04, installs it in a clean
+  container, uploads it to the Launchpad PPA, creates the GitHub release and
+  runs the SonarQube Cloud analysis.
+- **Dependabot** proposes dependency and GitHub Actions updates weekly as
+  pull requests for review.
+
+Security exceptions are dated and expire (`.snyk`), so they cannot be
+forgotten.
+
+## Production
+
+The site runs on a DigitalOcean droplet (Frankfurt) with Ubuntu 26.04 from
+the PPA `ppa:bceverly/m70serialnumbers`: gunicorn on 127.0.0.1:8070 behind
+nginx, HTTPS only, with a Let's Encrypt certificate issued through
+DigitalOcean DNS. See:
+
+- [docs/deployment.md](docs/deployment.md): server setup, certificate, nginx
+- [docs/release-setup.md](docs/release-setup.md): Launchpad, GitHub secrets,
+  SonarQube Cloud, Dependabot
+- [docs/dns-setup.md](docs/dns-setup.md): Hover to DigitalOcean DNS
+- [ROADMAP.md](ROADMAP.md): progress and plans
+
+## License
+
+BSD 3-Clause; see [LICENSE](LICENSE).
+
+The home page photo is
+[“Pištola M70 desna”](https://commons.wikimedia.org/wiki/File:Pi%C5%A1tola_M70_desna.JPG)
+by Rizik123, licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.
+
+Zastava is a trademark of its owner. This project is not affiliated with or
+endorsed by Zastava Arms.

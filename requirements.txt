@@ -1,0 +1,9 @@
+# Runtime dependencies, pinned. Dependabot proposes updates as pull requests.
+# These exact versions are vendored into the Debian package (make vendor).
+alembic==1.20.1
+Flask==3.1.3
+Flask-WTF==1.3.0
+gunicorn==27.0.1
+pillow==13.0.0
+PyYAML==6.0.4
+SQLAlchemy==2.1.10

@@ -1,0 +1,33 @@
+Source: m70serialnumbers
+Section: web
+Priority: optional
+Maintainer: @DEBFULLNAME@ <@DEBEMAIL@>
+Build-Depends:
+ debhelper-compat (= 13),
+ python3 (>= 3.14),
+ python3-venv,
+Standards-Version: 4.7.0
+Homepage: https://github.com/bceverly/m70serialnumbers
+Rules-Requires-Root: no
+
+Package: m70serialnumbers
+Architecture: amd64
+Depends:
+ ${misc:Depends},
+ python3 (>= 3.14),
+ libc6,
+ adduser,
+ nginx,
+Suggests:
+ certbot,
+ python3-certbot-dns-digitalocean,
+ sqlite3,
+Description: Anonymous registry of Zastava M70 pistol serial ranges
+ A small web site where owners of surplus Zastava M70 pistols in .32 ACP
+ record a partial serial number, date code, production year and photos, so
+ the community can date pistols by their serial numbers. Listings are
+ published only after the administrator approves them.
+ .
+ The application runs under gunicorn from /opt/m70serialnumbers with its own
+ Python environment, behind nginx. Settings are in
+ /etc/m70serialnumbers/config.yaml; data is in /var/lib/m70serialnumbers.

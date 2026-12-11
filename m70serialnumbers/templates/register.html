@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Register a pistol · M70 Serial Numbers{% endblock %}
+{% macro field(f, hint="") %}
+  <div class="field{% if f.errors %} has-error{% endif %}">
+    {{ f.label }}
+    {{ f(**kwargs) }}
+    {% if hint %}<small>{{ hint }}</small>{% endif %}
+    {% for e in f.errors %}<p class="error">{{ e }}</p>{% endfor %}
+  </div>
+{% endmacro %}
+{% block content %}
+<h1>Register a pistol</h1>
+<p>Please do <strong>not</strong> enter your full serial number. Only the
+  pieces below are kept. Your registration will be reviewed and will not
+  appear on the site until it has been approved.</p>
+<form method="post" enctype="multipart/form-data" class="register-form" novalidate>
+  {{ form.hidden_tag() }}
+  {{ field(form.serial_letter, "The letter before the number, e.g. the D in D-240399. Leave blank if there is none.", size=2, maxlength=1) }}
+  {{ field(form.serial_first3, "e.g. 240 for D-240399.", size=4, maxlength=3, inputmode="numeric") }}
+  {{ field(form.serial_digit_count, "e.g. 6 for D-240399.", min=3, max=10) }}
+  {{ field(form.date_code, "Often a two-digit year stamped at the bottom of the magazine well.", maxlength=32) }}
+  {{ field(form.production_year, "Only if you know it, e.g. from import paperwork.") }}
+  {{ field(form.notes, "Finish, markings, importer, grips, anything of interest.", rows=5, maxlength=2000) }}
+  {{ field(form.left_photo, "JPEG, PNG or WebP. Make sure the full serial number is not readable.", accept="image/jpeg,image/png,image/webp") }}
+  {{ field(form.right_photo, "", accept="image/jpeg,image/png,image/webp") }}
+  <div class="hp" aria-hidden="true">{{ form.website.label }} {{ form.website(tabindex="-1", autocomplete="off") }}</div>
+  {{ form.submit(class_="button") }}
+</form>
+{% endblock %}

@@ -1,0 +1,21 @@
+# Snyk policy. Every exception carries its reason and an expiry date: when it
+# expires the scan fails again, so an exception can never be forgotten.
+version: v1.25.0
+ignore:
+  SNYK-PYTHON-PILLOW-23049969:
+    - '*':
+        reason: >-
+          No fixed Pillow release yet. The crash needs ImageMath divide/modulo,
+          which this app never calls, and uploads are decoded only as JPEG,
+          PNG or WebP (photos.py), so TIFF input is refused. Remove once fixed.
+        expires: 2027-01-31T00:00:00.000Z
+        created: 2026-12-11T00:00:00.000Z
+  SNYK-PYTHON-PYYAML-23352466:
+    - '*':
+        reason: >-
+          Fix merged upstream but not released. PyYAML only parses the
+          administrator's own settings file here, never user input. Remove once
+          a release ships.
+        expires: 2027-01-31T00:00:00.000Z
+        created: 2026-12-11T00:00:00.000Z
+patch: {}

@@ -1,0 +1,80 @@
+#!/bin/sh
+# postinst for m70serialnumbers.
+set -e
+
+APP_USER=m70serialnumbers
+APP_DIR=/opt/m70serialnumbers
+CONFIG_DIR=/etc/m70serialnumbers
+CONFIG=$CONFIG_DIR/config.yaml
+DATA_DIR=/var/lib/m70serialnumbers
+VENV=$APP_DIR/.venv
+SSL_SNIPPET=/etc/nginx/snippets/m70serialnumbers-ssl.conf
+
+migrate() {
+  runuser -u "$APP_USER" -- env M70_CONFIG="$CONFIG" \
+    "$VENV/bin/alembic" -c "$APP_DIR/alembic.ini" upgrade head
+}
+
+case "$1" in
+  configure)
+    if ! getent passwd "$APP_USER" >/dev/null; then
+      adduser --system --group --home "$DATA_DIR" --no-create-home \
+        --shell /usr/sbin/nologin --quiet "$APP_USER"
+    fi
+    install -d -o root -g "$APP_USER" -m 0750 "$CONFIG_DIR"
+    install -d -o "$APP_USER" -g "$APP_USER" -m 0750 "$DATA_DIR" "$DATA_DIR/photos"
+
+    FRESH=no
+    if [ ! -f "$CONFIG" ]; then
+      FRESH=yes
+      SECRET="$("$VENV/bin/python" -c 'import secrets; print(secrets.token_urlsafe(48))')"
+      sed -e "s|CHANGE-ME-CHANGE-ME-CHANGE-ME-CHANGE-ME|$SECRET|" \
+          -e "s|^  path: m70.db|  path: $DATA_DIR/m70.db|" \
+          -e "s|^  path: photos|  path: $DATA_DIR/photos|" \
+          -e "s|^  public_url: .*|  public_url: https://m70serialnumbers.com|" \
+          "$APP_DIR/config.yaml.sample" > "$CONFIG"
+      chown root:"$APP_USER" "$CONFIG"
+      chmod 0640 "$CONFIG"
+    fi
+
+    # Created once; never overwritten, so the certificate lines are safe.
+    if [ ! -f "$SSL_SNIPPET" ]; then
+      install -D -m 0644 /usr/share/m70serialnumbers/nginx/m70serialnumbers-ssl.conf \
+        "$SSL_SNIPPET"
+    fi
+
+    if migrate; then
+      MIGRATED=yes
+    else
+      MIGRATED=no
+      echo "m70serialnumbers: database migration FAILED; the service was not restarted." >&2
+    fi
+
+    if [ "$FRESH" = yes ]; then
+      cat <<NEXT
+
+  m70serialnumbers is installed but not running yet. Remaining steps
+  (details in docs/deployment.md in the source repository):
+
+    1. Set the Gmail address and app password:   sudo -e $CONFIG
+    2. Get the certificate (DNS-01 via DigitalOcean), then enable the site:
+         sudo ln -sf /etc/nginx/sites-available/m70serialnumbers /etc/nginx/sites-enabled/
+         sudo rm -f /etc/nginx/sites-enabled/default
+         sudo nginx -t && sudo systemctl reload nginx
+    3. Start it:  sudo systemctl enable --now m70serialnumbers
+
+NEXT
+    fi
+    ;;
+  abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+esac
+
+#DEBHELPER#
+
+if [ "$1" = configure ] && [ "${FRESH:-no}" = no ] && [ "${MIGRATED:-no}" = yes ] \
+   && [ -d /run/systemd/system ]; then
+  deb-systemd-invoke try-restart m70serialnumbers.service || true
+fi
+
+exit 0

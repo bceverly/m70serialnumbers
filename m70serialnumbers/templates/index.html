@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <figure>
+    <img src="{{ url_for('static', filename='m70-pistol.jpg') }}" width="1200" height="900"
+         alt="Right side of a Zastava M70 pistol in .32 ACP">
+    <figcaption>
+      Zastava M70 in .32 ACP (7.65mm Browning).
+      Photo: <a href="https://commons.wikimedia.org/wiki/File:Pi%C5%A1tola_M70_desna.JPG">“Pištola M70 desna”</a>
+      by Rizik123, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>,
+      via Wikimedia Commons; resized.
+    </figcaption>
+  </figure>
+  <div class="intro">
+    <h1>Zastava M70 serial number registry</h1>
+    <p>
+      Thousands of Zastava M70 pistols in .32 ACP have come to the
+      surplus market. This site lets owners record what they know about
+      their pistols, <strong>anonymously</strong>, so the community can work
+      out when and in what order they were made.
+    </p>
+    <p>
+      We never ask for a full serial number. A registration records only:
+    </p>
+    <ul>
+      <li>the letter prefix, if the serial has one,</li>
+      <li>the first three digits,</li>
+      <li>how many digits the full serial number has,</li>
+      <li>the date code from the bottom of the magazine well, if any,</li>
+      <li>the year of production, if you know it,</li>
+      <li>any notes you want to add, and optional photos of each side.</li>
+    </ul>
+    <p>No names, email addresses or accounts. Photo metadata (including
+      location) is stripped when a photo is uploaded.</p>
+    <p class="notice">
+      <strong>Every registration is reviewed before it appears.</strong>
+      New listings stay hidden until they have been approved.
+    </p>
+    <p><a class="button" href="{{ url_for('main.register') }}">Register your pistol</a></p>
+  </div>
+</section>
+
+<section class="stats">
+  <h2>The registry</h2>
+  <p class="total"><span>{{ total }}</span> pistol{{ "" if total == 1 else "s" }} registered</p>
+  {% if years %}
+  <p>Production years with examples (click a year to see them):</p>
+  <ul class="years">
+    {% for y in years %}
+    <li><a href="{{ url_for('main.year', year=y.year) }}">{{ y.year }}</a> <small>({{ y.count }})</small></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No pistols with a known production year yet.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Date your pistol</h2>
+  <p>Enter the start of your serial number to see the closest registered examples.</p>
+  {% with form = search_form %}{% include "_serial_form.html" %}{% endwith %}
+</section>
+{% endblock %}

@@ -1,0 +1,245 @@
+# Release: runs on a version tag (pushed by `make release` or
+# `make force-release`) and nothing else.
+#
+#   gate       wait until CI and Security have passed on the tagged commit
+#   build      build the .deb and the signed source package on Ubuntu 26.04
+#   verify     install the .deb in a clean 26.04 container and check it works
+#   publish    upload the source package to the Launchpad PPA
+#   github     create the GitHub release with the .deb attached
+#   sonar      SonarQube Cloud analysis of the released version
+#
+# Nothing is published until the gate passes, so a force-release that skipped
+# the local checks is still checked here.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v1.0.0.3"
+        required: true
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.14"
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  gate:
+    name: Wait for CI and Security
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Wait for the checks on this commit to pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          set -uo pipefail
+          DEADLINE=$(( $(date +%s) + 60 * 60 ))
+          GRACE=$(( $(date +%s) + 10 * 60 ))
+          echo "Waiting for CI and Security on $SHA"
+          while :; do
+            if ! RUNS=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" \
+                 --jq '.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch" or .event == "schedule")
+                       | [.name, .status, (.conclusion // "none"), .html_url] | @tsv'); then
+              echo "  could not read runs; retrying"; sleep 30; continue
+            fi
+            PENDING=""; MISSING=""
+            for NAME in CI Security; do
+              MINE=$(printf '%s\n' "$RUNS" | awk -F'\t' -v n="$NAME" '$1 == n')
+              if [ -z "$MINE" ]; then MISSING="$MISSING $NAME"; continue; fi
+              if printf '%s\n' "$MINE" | awk -F'\t' '$2 == "completed" && $3 == "success"' | grep -q .; then
+                continue
+              fi
+              if printf '%s\n' "$MINE" | awk -F'\t' '$2 != "completed"' | grep -q .; then
+                PENDING="$PENDING $NAME"; continue
+              fi
+              echo "::error::$NAME did not pass on $SHA: $(printf '%s\n' "$MINE" | head -1 | cut -f3,4)"
+              exit 1
+            done
+            if [ -z "$PENDING" ] && [ -z "$MISSING" ]; then echo "CI and Security passed."; break; fi
+            if [ -n "$MISSING" ] && [ "$(date +%s)" -gt "$GRACE" ]; then
+              echo "::error::No run of$MISSING for $SHA. Was the commit pushed to main before it was tagged?"
+              exit 1
+            fi
+            if [ "$(date +%s)" -gt "$DEADLINE" ]; then
+              echo "::error::Timed out waiting for$PENDING$MISSING"; exit 1
+            fi
+            echo "  waiting for:$PENDING$MISSING"; sleep 30
+          done
+
+  build:
+    name: Build package
+    needs: gate
+    runs-on: ubuntu-latest
+    # Built inside the release it targets, so the vendored wheels match
+    # Ubuntu 26.04's Python 3.14.
+    container:
+      image: ubuntu:26.04
+    steps:
+      - name: Install build tooling
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends -o Acquire::Retries=3 \
+            git ca-certificates build-essential debhelper devscripts lintian \
+            python3 python3-venv python3-pip gnupg
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - name: Check the tag matches the version in the tree
+        run: |
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
+          [ "$TAG" = "v$VERSION" ] || { echo "::error::$TAG does not match pyproject.toml $VERSION"; exit 1; }
+      - name: Vendor the Python dependencies
+        run: scripts/vendor-wheels.sh
+      - name: Import the signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.LAUNCHPAD_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.LAUNCHPAD_GPG_PASSPHRASE }}
+        run: |
+          set -eu
+          mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+          printf 'allow-loopback-pinentry\ndefault-cache-ttl 3600\nmax-cache-ttl 3600\n' > ~/.gnupg/gpg-agent.conf
+          echo "pinentry-mode loopback" > ~/.gnupg/gpg.conf
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --quiet --import
+          KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+          echo "DEBSIGN_KEYID=$KEYID" >> "$GITHUB_ENV"
+          echo "$KEYID:6:" | gpg --batch --import-ownertrust
+          echo test | gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
+            --local-user "$KEYID" --armor --detach-sign --output /dev/null
+      - name: Build the binary package
+        env:
+          DEBFULLNAME: ${{ vars.DEBFULLNAME }}
+          DEBEMAIL: ${{ vars.DEBEMAIL }}
+        run: scripts/build-deb.sh
+      - name: Build the signed source package
+        env:
+          DEBFULLNAME: ${{ vars.DEBFULLNAME }}
+          DEBEMAIL: ${{ vars.DEBEMAIL }}
+        run: scripts/build-deb.sh --source
+      - name: Collect the artifacts
+        run: |
+          mkdir -p artifacts
+          cp ../m70serialnumbers_* artifacts/
+          gpg --armor --export "$DEBSIGN_KEYID" > artifacts/signing-key.pub.asc
+          ls -l artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: artifacts/
+          retention-days: 30
+
+  verify:
+    name: Verify it installs
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: artifacts
+      - run: cp artifacts/m70serialnumbers_*_amd64.deb ..
+      - run: scripts/test-installer.sh
+
+  publish:
+    name: Publish to Launchpad
+    needs: verify
+    runs-on: ubuntu-latest
+    # Add required reviewers to this environment to approve each upload by hand.
+    environment: launchpad
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: artifacts
+      - name: Install dput
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq dput
+      - name: Trust the public signing key for dput's check
+        run: |
+          gpg --batch --quiet --import artifacts/signing-key.pub.asc
+          KEYID="$(gpg --list-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+          echo "$KEYID:6:" | gpg --batch --import-ownertrust
+      - name: Upload the source package
+        env:
+          PPA: ${{ vars.LAUNCHPAD_PPA || 'ppa:bceverly/m70serialnumbers' }}
+        run: |
+          CHANGES="$(ls artifacts/m70serialnumbers_*_source.changes)"
+          for attempt in 1 2 3; do
+            dput "$PPA" "$CHANGES" && exit 0
+            sleep $((attempt * 30))
+          done
+          echo "::error::Upload to $PPA failed three times."; exit 1
+
+  github:
+    name: GitHub release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: artifacts
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$REPO" --title "$TAG" --generate-notes \
+                 artifacts/m70serialnumbers_*_amd64.deb
+
+  sonar:
+    name: SonarQube Cloud
+    needs: github
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run the tests for coverage
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --quiet --upgrade pip
+          .venv/bin/pip install --quiet -r requirements-dev.txt
+          make test
+      - name: Read the version
+        run: echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - name: SonarQube Cloud scan
+        # nosemgrep: generic.secrets.security.detected-sonarqube-docs-api-key.detected-sonarqube-docs-api-key
+        uses: SonarSource/sonarqube-scan-action@dcc5211de53084482f1c6779dda263459f5274f6
+        with:
+          args: >
+            -Dsonar.branch.name=main
+            -Dsonar.projectVersion=${{ env.VERSION }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

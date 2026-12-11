@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ pistol.masked_serial }} · M70 Serial Numbers{% endblock %}
+{% block content %}
+<h1>{{ pistol.masked_serial }}</h1>
+{% include "_pistol_facts.html" %}
+<div class="photos">
+  {% for side in ("left", "right") %}{% if pistol.photo_name(side) %}
+  <figure>
+    <img src="{{ url_for('main.photo', pistol_id=pistol.id, side=side) }}" alt="{{ side|capitalize }} side">
+    <figcaption>{{ side|capitalize }} side</figcaption>
+  </figure>
+  {% endif %}{% endfor %}
+</div>
+{% endblock %}

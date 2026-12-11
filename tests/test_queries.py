@@ -1,0 +1,74 @@
+"""Ranking and counting queries."""
+
+from m70serialnumbers import queries
+from m70serialnumbers.queries import Page
+
+
+def session_for(app):
+    """A plain session on the test database."""
+    return app.extensions["m70_sessionmaker"]()
+
+
+def test_closest_prefers_same_letter_then_digits_then_distance(app, add_pistol):
+    """Ranking order is letter, then digit count, then numeric distance."""
+    near_other_letter = add_pistol(serial_letter="E", serial_first3="241")
+    far_same_letter = add_pistol(serial_first3="500")
+    near_same_letter = add_pistol(serial_first3="238")
+    wrong_digits = add_pistol(serial_first3="240", serial_digit_count=7)
+    add_pistol(serial_first3="240", approved=False)
+
+    with session_for(app) as session:
+        found = queries.closest_pistols(session, "D", "240", 6)
+    assert [p.id for p in found] == [
+        near_same_letter.id,
+        far_same_letter.id,
+        wrong_digits.id,
+        near_other_letter.id,
+    ]
+
+
+def test_closest_without_letter_prefers_no_letter(app, add_pistol):
+    """With no letter given, serials without a letter rank first."""
+    lettered = add_pistol(serial_first3="240")
+    plain = add_pistol(serial_letter=None, serial_first3="300")
+    with session_for(app) as session:
+        found = queries.closest_pistols(session, None, "240")
+    assert [p.id for p in found] == [plain.id, lettered.id]
+
+
+def test_closest_respects_limit(app, add_pistol):
+    """At most limit results."""
+    for _ in range(4):
+        add_pistol()
+    with session_for(app) as session:
+        assert len(queries.closest_pistols(session, "D", "240", limit=3)) == 3
+
+
+def test_counts_and_years(app, add_pistol):
+    """Only approved pistols with a year are counted per year."""
+    add_pistol(production_year=1980)
+    add_pistol(production_year=1980)
+    add_pistol(production_year=1979)
+    add_pistol(production_year=None)
+    add_pistol(production_year=1970, approved=False)
+    with session_for(app) as session:
+        assert queries.approved_count(session) == 4
+        years = queries.years_with_examples(session)
+    assert [(y.year, y.count) for y in years] == [(1979, 1), (1980, 2)]
+
+
+def test_page_arithmetic():
+    """Page counts round up and never drop below one."""
+    assert Page([], 1, 0, 25).pages == 1
+    page = Page([], 2, 51, 25)
+    assert page.pages == 3
+    assert page.has_previous and page.has_next
+    assert not Page([], 3, 51, 25).has_next
+
+
+def test_page_number_below_one_is_page_one(app, add_pistol):
+    """Page zero or negative means the first page."""
+    add_pistol(production_year=1981)
+    with session_for(app) as session:
+        page = queries.pistols_for_year(session, 1981, 0, 10)
+    assert page.number == 1 and len(page.items) == 1

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}M70 Serial Numbers{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('main.index') }}">M70 Serial Numbers</a>
+    <nav>
+      <a href="{{ url_for('main.index') }}">Home</a>
+      <a href="{{ url_for('main.search') }}">Search</a>
+      <a href="{{ url_for('main.register') }}">Register a pistol</a>
+    </nav>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% for message in messages %}<p class="flash">{{ message }}</p>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p>
+      An open source community project
+      (<a href="https://github.com/bceverly/m70serialnumbers">source</a>,
+      BSD 3-Clause), version {{ version }}.
+      Zastava is a trademark of its owner; this site is not affiliated with
+      or endorsed by Zastava Arms.
+    </p>
+  </footer>
+</body>
+</html>

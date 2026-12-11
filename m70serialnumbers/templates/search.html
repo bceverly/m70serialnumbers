@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Search · M70 Serial Numbers{% endblock %}
+{% block content %}
+<h1>Find the closest examples</h1>
+<p>Enter the letter prefix (if any) and the first three digits of a serial
+  number. Results are ordered by the same prefix first, then the same number
+  of digits, then how close the first three digits are.</p>
+{% include "_serial_form.html" %}
+{% for name, errors in form.errors.items() %}
+  {% for e in errors %}<p class="error">{{ form[name].label.text }}: {{ e }}</p>{% endfor %}
+{% endfor %}
+{% if results is not none %}
+  {% if results %}
+    {% with pistols = results %}{% include "_pistol_table.html" %}{% endwith %}
+  {% else %}
+    <p>No approved registrations yet.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

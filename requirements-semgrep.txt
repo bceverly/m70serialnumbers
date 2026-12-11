@@ -1,0 +1,2 @@
+# semgrep has a large dependency tree of its own, so it lives in .venv-semgrep.
+semgrep==1.189.0

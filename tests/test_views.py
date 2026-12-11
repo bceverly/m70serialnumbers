@@ -1,0 +1,294 @@
+"""Pages, registration and review."""
+
+from __future__ import annotations
+
+import io
+import re
+
+import pytest
+
+from m70serialnumbers import views
+from m70serialnumbers.models import Pistol
+from tests.conftest import jpeg_bytes
+
+
+def registration(**overrides):
+    """Valid registration form data."""
+    data = {
+        "serial_letter": "d",
+        "serial_first3": "240",
+        "serial_digit_count": "6",
+        "date_code": "88",
+        "production_year": "1988",
+        "notes": "Blued, wood grips",
+        "website": "",
+    }
+    data.update(overrides)
+    return data
+
+
+def all_pistols(app):
+    """Every row, approved or not."""
+    with app.extensions["m70_sessionmaker"]() as session:
+        return session.query(Pistol).all()
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    """Capture review emails instead of sending them."""
+    calls = []
+
+    def fake_send(_settings, pistol, url):
+        calls.append((pistol, url))
+        return True
+
+    monkeypatch.setattr(views, "send_review_email", fake_send)
+    return calls
+
+
+def review_token(url: str) -> str:
+    """The token at the end of a review link."""
+    match = re.search(r"/review/([^/]+)$", url)
+    assert match
+    return match.group(1)
+
+
+def test_home_page_explains_and_counts(client, add_pistol):
+    """Home page shows the purpose, the approval note, the count and years."""
+    add_pistol(production_year=1988)
+    add_pistol(production_year=1990)
+    add_pistol(approved=False, production_year=1975)
+    body = client.get("/").get_data(as_text=True)
+    assert "anonymously" in body
+    assert "reviewed before it appears" in body
+    assert "m70-pistol.jpg" in body
+    assert "CC BY-SA 4.0" in body
+    assert "<span>2</span> pistols registered" in body
+    assert "/year/1988" in body and "/year/1990" in body
+    assert "/year/1975" not in body
+
+
+def test_home_page_empty(client):
+    """An empty registry says so."""
+    body = client.get("/").get_data(as_text=True)
+    assert "<span>0</span> pistols registered" in body
+    assert "No pistols with a known production year yet" in body
+
+
+def test_security_headers(client):
+    """Every response carries the security headers."""
+    response = client.get("/")
+    assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+
+
+def test_healthz(client):
+    """Health check answers when the database does."""
+    response = client.get("/healthz")
+    assert response.status_code == 200
+    assert response.get_data(as_text=True) == "ok"
+
+
+def test_register_form_renders(client):
+    """The form asks for partial serials only."""
+    body = client.get("/register").get_data(as_text=True)
+    assert "not</strong> enter your full serial number" in body
+    assert 'name="serial_first3"' in body
+
+
+def test_register_creates_pending_listing_and_emails(app, client, sent):
+    """A registration is stored unapproved and the admin is emailed."""
+    data = registration(
+        left_photo=(jpeg_bytes(), "left.jpg"), right_photo=(jpeg_bytes(), "r.png")
+    )
+    response = client.post("/register", data=data, content_type="multipart/form-data")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/submitted")
+
+    (pistol,) = all_pistols(app)
+    assert pistol.approved is False
+    assert pistol.serial_letter == "D"
+    assert pistol.masked_serial == "D-240xxx"
+    assert pistol.production_year == 1988
+    photos = app.config["M70_SETTINGS"].upload_path
+    assert (photos / pistol.left_photo).is_file()
+    assert (photos / pistol.right_photo).is_file()
+
+    _, url = sent[0]
+    assert url.startswith("https://example.test/review/")
+    assert views.hash_token(review_token(url)) == pistol.review_token_hash
+
+    body = client.get("/").get_data(as_text=True)
+    assert "<span>0</span> pistols registered" in body
+
+
+def test_register_without_optional_fields(app, client, sent):
+    """Only the serial pieces are required."""
+    data = registration(
+        serial_letter="", date_code="", production_year="", notes="", website=""
+    )
+    assert client.post("/register", data=data).status_code == 302
+    (pistol,) = all_pistols(app)
+    assert pistol.serial_letter is None
+    assert pistol.production_year is None
+    assert pistol.left_photo is None
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("serial_first3", "24", "exactly three digits"),
+        ("serial_first3", "abc", "exactly three digits"),
+        ("serial_letter", "DD", "single letter"),
+        ("serial_digit_count", "2", "between 3 and 10"),
+        ("production_year", "1901", "Enter a year between"),
+    ],
+)
+def test_register_validation(app, client, sent, case):
+    """Bad input is shown back with a message and nothing is stored."""
+    field, value, message = case
+    response = client.post("/register", data=registration(**{field: value}))
+    assert response.status_code == 200
+    assert message in response.get_data(as_text=True)
+    assert not all_pistols(app)
+    assert not sent
+
+
+def test_register_rejects_a_file_that_is_not_an_image(app, client, sent):
+    """A fake photo is refused and nothing is kept."""
+    data = registration(
+        right_photo=(jpeg_bytes(), "ok.jpg"),
+        left_photo=(io.BytesIO(b"not an image"), "fake.jpg"),
+    )
+    response = client.post("/register", data=data, content_type="multipart/form-data")
+    assert response.status_code == 200
+    assert "could not be read as a photo" in response.get_data(as_text=True)
+    assert not all_pistols(app)
+    assert not list(app.config["M70_SETTINGS"].upload_path.iterdir())
+    assert not sent
+
+
+def test_honeypot_discards_bots(app, client, sent):
+    """Filling in the hidden field gets a thank-you and stores nothing."""
+    response = client.post("/register", data=registration(website="spam"))
+    assert response.status_code == 302
+    assert not all_pistols(app)
+    assert not sent
+
+
+def test_submitted_page(client):
+    """The thank-you page repeats that listings are reviewed."""
+    body = client.get("/submitted").get_data(as_text=True)
+    assert "once it" in body and "approved" in body
+
+
+def test_review_approve_then_delete(app, client, sent):
+    """The emailed link approves the listing and can later remove it."""
+    client.post(
+        "/register",
+        data=registration(left_photo=(jpeg_bytes(), "l.jpg")),
+        content_type="multipart/form-data",
+    )
+    token = review_token(sent[0][1])
+    (pistol,) = all_pistols(app)
+
+    page = client.get(f"/review/{token}").get_data(as_text=True)
+    assert "waiting for review" in page
+    assert f"/review/{token}/photo/left" in page
+    with client.get(f"/review/{token}/photo/left") as response:
+        assert response.status_code == 200
+    assert client.get(f"/photo/{pistol.id}/left").status_code == 404
+
+    response = client.post(f"/review/{token}", data={"approve": "Approve"})
+    assert response.status_code == 302
+    assert "Approved" in client.get(f"/review/{token}").get_data(as_text=True)
+    assert client.get(f"/pistol/{pistol.id}").status_code == 200
+    with client.get(f"/photo/{pistol.id}/left") as photo:
+        assert photo.status_code == 200
+        assert photo.mimetype == "image/jpeg"
+
+    photo_file = app.config["M70_SETTINGS"].upload_path / pistol.left_photo
+    response = client.post(f"/review/{token}", data={"delete": "Delete"})
+    assert "have been removed" in response.get_data(as_text=True)
+    assert not all_pistols(app)
+    assert not photo_file.exists()
+    assert client.get(f"/review/{token}").status_code == 404
+
+
+def test_review_post_without_action_redisplays(client, add_pistol):
+    """A post naming no action changes nothing."""
+    pistol = add_pistol(approved=False, review_token_hash=views.hash_token("abc"))
+    response = client.post("/review/abc", data={})
+    assert response.status_code == 200
+    assert client.get(f"/pistol/{pistol.id}").status_code == 404
+
+
+@pytest.mark.parametrize("token", ["unknown", "x" * 200])
+def test_review_unknown_token(client, token):
+    """An unknown or oversized token is a 404."""
+    assert client.get(f"/review/{token}").status_code == 404
+
+
+def test_pistol_detail_and_photos(client, add_pistol):
+    """Approved pistols are public; missing photos and bad sides are 404."""
+    pistol = add_pistol(notes="Import marked", production_year=1984)
+    body = client.get(f"/pistol/{pistol.id}").get_data(as_text=True)
+    assert "D-240xxx" in body and "Import marked" in body
+    assert client.get(f"/photo/{pistol.id}/left").status_code == 404
+    assert client.get(f"/photo/{pistol.id}/top").status_code == 404
+    assert client.get("/pistol/999").status_code == 404
+    assert client.get("/photo/999/left").status_code == 404
+
+
+def test_unapproved_pistol_is_hidden(client, add_pistol):
+    """Nothing about a pending listing is public."""
+    pistol = add_pistol(approved=False)
+    assert client.get(f"/pistol/{pistol.id}").status_code == 404
+
+
+def test_year_listing_is_paged(client, add_pistol):
+    """Year pages list approved pistols, two per page in the tests."""
+    for first3 in ("100", "200", "300"):
+        add_pistol(serial_first3=first3, production_year=1985)
+    add_pistol(serial_first3="400", production_year=1985, approved=False)
+
+    first = client.get("/year/1985").get_data(as_text=True)
+    assert "3 registered examples" in first
+    assert "D-100xxx" in first and "D-200xxx" in first
+    assert "D-300xxx" not in first
+    assert "Page 1 of 2" in first and "page=2" in first
+
+    second = client.get("/year/1985?page=2").get_data(as_text=True)
+    assert "D-300xxx" in second and "D-400xxx" not in second
+    assert "page=1" in second
+
+    assert client.get("/year/1999").status_code == 404
+
+
+def test_search(client, add_pistol):
+    """Closest matches are listed; an empty registry says so."""
+    empty = client.get("/search?letter=D&first3=240").get_data(as_text=True)
+    assert "No approved registrations yet" in empty
+
+    add_pistol(serial_first3="250", production_year=1987)
+    add_pistol(serial_first3="900")
+    body = client.get("/search?letter=d&first3=245&digit_count=6").get_data(
+        as_text=True
+    )
+    assert body.index("D-250xxx") < body.index("D-900xxx")
+
+
+def test_search_form_errors_and_blank(client):
+    """No query shows the form; a bad one shows why."""
+    assert "Find closest" in client.get("/search").get_data(as_text=True)
+    body = client.get("/search?first3=24x").get_data(as_text=True)
+    assert "exactly three digits" in body
+
+
+def test_not_found_page(client):
+    """Errors use the site template."""
+    response = client.get("/no-such-page")
+    assert response.status_code == 404
+    assert "404 Not Found" in response.get_data(as_text=True)

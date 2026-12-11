@@ -1,0 +1,35 @@
+title = "m70serialnumbers"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "yaml-smtp-password"
+description = "SMTP / Gmail app password in a YAML file"
+regex = '''(?im)^\s*password:\s*["']?([A-Za-z0-9@#$%^&*!_\-]{8,}|(?:[a-z]{4}\s){3}[a-z]{4})["']?\s*$'''
+path = '''\.ya?ml$'''
+tags = ["smtp", "credential"]
+
+[[rules]]
+id = "yaml-secret-key"
+description = "Flask secret key in a YAML file"
+regex = '''(?im)^\s*secret_key:\s*["']?([A-Za-z0-9+/=_\-]{24,})["']?\s*$'''
+path = '''\.ya?ml$'''
+tags = ["secret"]
+
+[allowlist]
+description = "Local-only files and third-party trees"
+paths = [
+  # Holds real secrets by design; gitignored and checked to be mode 600 by
+  # scripts/security.sh.
+  '''(^|/)config\.yaml$''',
+  '''(^|/)\.venv[^/]*/''',
+  '''(^|/)vendor/''',
+  '''(^|/)\.security-reports/''',
+  '''(^|/)\.git/''',
+  '''(^|/)debian/m70serialnumbers/''',
+  '''(^|/)\.pytest_cache/''',
+  '''(^|/)__pycache__/''',
+  '''\.db$''',
+  '''(^|/)server\.log$''',
+]

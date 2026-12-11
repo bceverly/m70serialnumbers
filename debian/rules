@@ -1,0 +1,68 @@
+#!/usr/bin/make -f
+#
+# Builds offline, as a Launchpad builder must: the runtime dependencies are
+# installed into a virtualenv from vendor/wheels (make vendor), never from
+# the network.
+
+export DH_VERBOSE = 1
+
+PKG      := m70serialnumbers
+APP      := /opt/$(PKG)
+DEST     := debian/$(PKG)
+VENV     := $(DEST)$(APP)/.venv
+BUILD_PY := $(CURDIR)/$(VENV)/bin/python
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+override_dh_auto_test:
+override_dh_auto_clean:
+
+override_dh_auto_build:
+	@test -d vendor/wheels || { \
+	  echo "ERROR: vendor/wheels is missing. Run 'make vendor' first." >&2; exit 1; }
+
+override_dh_auto_install:
+	install -d $(DEST)$(APP)
+	cp -a m70serialnumbers migrations alembic.ini requirements.txt $(DEST)$(APP)/
+	install -m 0644 config.yaml.sample $(DEST)$(APP)/config.yaml.sample
+	find $(DEST)$(APP) -type d -name __pycache__ -prune -exec rm -rf {} +
+	# The application's own virtualenv, from the vendored wheels only.
+	python3 -m venv $(VENV)
+	$(BUILD_PY) -m pip install --quiet --no-index --find-links=vendor/wheels \
+	  -r requirements.txt
+	$(BUILD_PY) -m pip uninstall --quiet --yes pip || true
+	# The venv was built in the build tree; point it at where it is installed.
+	grep -rlI "$(CURDIR)/$(VENV)" $(VENV)/bin | xargs -r \
+	  sed -i "s|$(CURDIR)/$(VENV)|$(APP)/.venv|g"
+	sed -i "s|$(CURDIR)/$(VENV)|$(APP)/.venv|g" $(VENV)/pyvenv.cfg
+	find $(VENV) -type d -name __pycache__ -prune -exec rm -rf {} +
+	rm -f $(VENV)/.gitignore
+	# nginx. The site and the proxy snippet are conffiles; the TLS snippet is
+	# a template that postinst copies into place once and never again.
+	install -D -m 0644 deploy/nginx/$(PKG).conf \
+	  $(DEST)/etc/nginx/sites-available/$(PKG)
+	install -D -m 0644 deploy/nginx/$(PKG)-proxy.conf \
+	  $(DEST)/etc/nginx/snippets/$(PKG)-proxy.conf
+	install -D -m 0644 deploy/nginx/$(PKG)-ssl.conf \
+	  $(DEST)/usr/share/$(PKG)/nginx/$(PKG)-ssl.conf
+
+override_dh_installsystemd:
+	cp deploy/systemd/$(PKG).service debian/$(PKG).service
+	dh_installsystemd --no-start $(PKG).service
+
+override_dh_dwz:
+	dh_dwz -X.venv
+
+override_dh_strip:
+	dh_strip -X.venv
+
+override_dh_shlibdeps:
+	dh_shlibdeps -X.venv
+
+override_dh_makeshlibs:
+	dh_makeshlibs -X.venv
+
+override_dh_strip_nondeterminism:
+	dh_strip_nondeterminism -X.venv

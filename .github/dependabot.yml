@@ -1,0 +1,38 @@
+# Dependabot opens pull requests for dependency updates; nothing merges
+# without review. Security updates (enabled in the repository settings) arrive
+# as soon as an advisory is published, regardless of this schedule.
+version: 2
+
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    labels: [dependencies, python]
+    commit-message:
+      prefix: "deps(python)"
+    groups:
+      # One reviewable PR a week for minor and patch updates.
+      python-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    # Major versions arrive as their own PRs so the changelog gets read.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    labels: [dependencies, github-actions]
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      actions:
+        patterns: ["*"]
