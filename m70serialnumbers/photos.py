@@ -45,6 +45,10 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_DIMENSION = 2000
+# Largest image decoded at full size. JPEGs (nearly every phone photo) are
+# scaled down while decoding, so this only bites on huge PNG or WebP files;
+# 16 MP is about 64 MB in memory, which the smallest droplet can afford.
+MAX_DECODED_PIXELS = 16_000_000
 MAX_PIXELS = 50_000_000
 JPEG_QUALITY = 85
 NAME_PATTERN = r"^[0-9a-f]{32}\.jpg$"
@@ -56,16 +60,33 @@ class PhotoError(ValueError):
     """The upload could not be read as an image."""
 
 
+def _target_size(width: int, height: int) -> tuple[int, int]:
+    """The final size, aspect kept; draft() decodes to at least this."""
+    scale = min(MAX_DIMENSION / max(width, height, 1), 1.0)
+    return max(int(width * scale), 1), max(int(height * scale), 1)
+
+
 def save_photo(stream: BinaryIO, folder: Path) -> str:
     """Re-encode the uploaded image into folder; return the new file name."""
     try:
         with Image.open(stream, formats=ALLOWED_FORMATS) as original:
-            original.load()
+            # Memory is the scarce resource here: a 48 MP phone photo decoded
+            # at full size needs well over 500 MB. draft() makes the JPEG
+            # decoder scale down by 1/2, 1/4 or 1/8 as it reads, and the
+            # image is shrunk before it is rotated or converted, so no full
+            # size copy is ever made.
+            original.draft("RGB", _target_size(*original.size))
+            width, height = original.size
+            if width * height > MAX_DECODED_PIXELS:
+                raise PhotoError(
+                    "That photo is too large; please upload a smaller copy "
+                    "(for example, resized to 4000 pixels on the long side)."
+                )
+            original.thumbnail((MAX_DIMENSION, MAX_DIMENSION))
             image = ImageOps.exif_transpose(original).convert("RGB")
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise PhotoError("That file could not be read as a photo.") from exc
 
-    image.thumbnail((MAX_DIMENSION, MAX_DIMENSION))
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{secrets.token_hex(16)}.jpg"
     image.save(folder / name, "JPEG", quality=JPEG_QUALITY, optimize=True)

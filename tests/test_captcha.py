@@ -166,3 +166,9 @@ def test_check_answer_rejects_empty_and_oversized_input(app):
 def test_render_png_varies():
     """The same code is drawn differently each time."""
     assert captcha.render_png("ABCDE") != captcha.render_png("ABCDE")
+
+
+def test_challenge_id_is_rendered_once(client):
+    """hidden_tag() already renders the hidden field; no duplicate id."""
+    body = client.get("/register").get_data(as_text=True)
+    assert body.count('name="captcha_id"') == 1

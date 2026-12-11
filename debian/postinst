@@ -101,9 +101,16 @@ esac
 
 #DEBHELPER#
 
-if [ "$1" = configure ] && [ "${FRESH:-no}" = no ] && [ "${MIGRATED:-no}" = yes ] \
-   && [ -d /run/systemd/system ]; then
-  deb-systemd-invoke try-restart m70serialnumbers.service || true
+# The unit file may have changed: make systemd read it again. Then restart
+# the site if it was running, so the new code and unit take effect. It keeps
+# running while the files are unpacked (dh_installsystemd
+# --no-stop-on-upgrade in debian/rules); a failed migration leaves the old
+# processes serving rather than starting new code on an old schema.
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+  systemctl --system daemon-reload >/dev/null || true
+  if [ "${FRESH:-no}" = no ] && [ "${MIGRATED:-no}" = yes ]; then
+    deb-systemd-invoke try-restart m70serialnumbers.service || true
+  fi
 fi
 
 exit 0

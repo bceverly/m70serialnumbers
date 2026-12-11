@@ -42,8 +42,16 @@ Environment=M70_CONFIG=/etc/m70serialnumbers/config.yaml
 Environment=PYTHONUNBUFFERED=1
 # Two workers fit the smallest droplet's memory comfortably. Only nginx on
 # this machine can reach it.
+#
+# No --access-logfile: nginx already logs requests, without client
+# addresses; gunicorn's access log would put every visitor's IP address in
+# the journal. Errors still go to the journal.
+#
+# --timeout 60 leaves room for a slow mail server (the SMTP timeout is 20s),
+# and workers are recycled now and then so memory cannot creep up.
 ExecStart=/opt/m70serialnumbers/.venv/bin/gunicorn --workers 2 \
-    --bind 127.0.0.1:8070 --access-logfile - --forwarded-allow-ips 127.0.0.1 \
+    --bind 127.0.0.1:8070 --forwarded-allow-ips 127.0.0.1 --timeout 60 \
+    --max-requests 1000 --max-requests-jitter 100 \
     m70serialnumbers.wsgi:app
 Restart=on-failure
 RestartSec=5
@@ -66,6 +74,9 @@ ReadWritePaths=/var/lib/m70serialnumbers
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 SystemCallFilter=@system-service
 MemoryMax=300M
+# If a worker is ever killed for memory, gunicorn starts a new one; the
+# service itself keeps running instead of being stopped and restarted.
+OOMPolicy=continue
 
 [Install]
 WantedBy=multi-user.target

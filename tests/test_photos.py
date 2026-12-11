@@ -35,6 +35,7 @@ import re
 import pytest
 from PIL import Image
 
+from m70serialnumbers import photos
 from m70serialnumbers.photos import (
     MAX_DIMENSION,
     NAME_PATTERN,
@@ -80,6 +81,36 @@ def test_not_an_image(tmp_path):
     """Garbage is refused."""
     with pytest.raises(PhotoError):
         save_photo(io.BytesIO(b"<?php echo 1; ?>"), tmp_path)
+
+
+def test_exif_rotation_is_applied(tmp_path):
+    """A phone photo marked "rotate 90" is stored upright."""
+    source = io.BytesIO()
+    exif = Image.Exif()
+    exif[0x0112] = 6  # Orientation: rotate 90 clockwise to display
+    Image.new("RGB", (40, 20)).save(source, "JPEG", exif=exif)
+    source.seek(0)
+    with Image.open(tmp_path / save_photo(source, tmp_path)) as saved:
+        assert saved.size == (20, 40)
+
+
+def test_jpeg_is_scaled_while_decoding(tmp_path, monkeypatch):
+    """A JPEG far above the pixel limit is still accepted: draft() shrinks it."""
+    # 12 MP at full size; only passes because the decoder scales to 3 MP.
+    monkeypatch.setattr(photos, "MAX_DECODED_PIXELS", 4_000_000)
+    name = save_photo(jpeg_bytes((4000, 3000)), tmp_path)
+    with Image.open(tmp_path / name) as saved:
+        assert max(saved.size) == MAX_DIMENSION
+
+
+def test_oversized_png_is_refused_politely(tmp_path, monkeypatch):
+    """Formats that cannot be scaled while decoding have a size limit."""
+    monkeypatch.setattr(photos, "MAX_DECODED_PIXELS", 100)
+    source = io.BytesIO()
+    Image.new("RGB", (20, 20)).save(source, "PNG")
+    source.seek(0)
+    with pytest.raises(PhotoError, match="too large"):
+        save_photo(source, tmp_path)
 
 
 def test_tiff_is_refused(tmp_path):

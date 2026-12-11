@@ -99,7 +99,7 @@ def test_send_uses_starttls_and_login(monkeypatch):
     assert mailer.send_review_email(SETTINGS, PISTOL, "https://x/review/t")
     assert len(FakeSMTP.instances) == 1
     smtp = FakeSMTP.instances[0]
-    assert smtp.args == ("smtp.example.test", 587, 30)
+    assert smtp.args == ("smtp.example.test", 587, mailer.SMTP_TIMEOUT)
     assert smtp.calls == ["starttls", "login:user:pw", "to@example.test"]
 
 

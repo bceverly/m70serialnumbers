@@ -55,7 +55,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   {{ field(form.left_photo, "JPEG, PNG or WebP. Make sure the full serial number is not readable.", accept="image/jpeg,image/png,image/webp") }}
   {{ field(form.right_photo, "", accept="image/jpeg,image/png,image/webp") }}
   <div class="field captcha{% if form.captcha.errors %} has-error{% endif %}">
-    {{ form.captcha_id() }}
     <img src="{{ url_for('main.captcha_image', challenge_id=form.captcha_id.data) }}"
          width="200" height="70" alt="Characters to type into the box below">
     {{ form.captcha.label }}

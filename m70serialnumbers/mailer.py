@@ -40,6 +40,8 @@ from .config import EmailSettings
 from .models import Pistol
 
 log = logging.getLogger(__name__)
+# Well inside gunicorn's 60-second request timeout.
+SMTP_TIMEOUT = 20
 
 
 def build_review_message(
@@ -77,7 +79,9 @@ def send_review_email(settings: EmailSettings, pistol: Pistol, review_url: str) 
         return True
     message = build_review_message(settings, pistol, review_url)
     try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
+        with smtplib.SMTP(
+            settings.smtp_host, settings.smtp_port, timeout=SMTP_TIMEOUT
+        ) as smtp:
             smtp.starttls(context=ssl.create_default_context())
             smtp.login(settings.username, settings.password)
             smtp.send_message(message)
