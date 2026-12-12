@@ -52,8 +52,9 @@ case "$1" in
     fi
     install -d -o root -g "$APP_USER" -m 0750 "$CONFIG_DIR"
     install -d -o "$APP_USER" -g "$APP_USER" -m 0750 "$DATA_DIR" "$DATA_DIR/photos"
-    # The site's nginx error log (critical errors only; a day kept).
-    install -d -o root -g adm -m 0750 /var/log/m70serialnumbers
+    # 1.0.0.6 and 1.0.0.7 kept a critical-only nginx error log here, which
+    # names clients. The site no longer writes one; remove what is left.
+    rm -rf /var/log/m70serialnumbers
 
     FRESH=no
     if [ ! -f "$CONFIG" ]; then
@@ -112,6 +113,31 @@ if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
   systemctl --system daemon-reload >/dev/null || true
   if [ "${FRESH:-no}" = no ] && [ "${MIGRATED:-no}" = yes ]; then
     deb-systemd-invoke try-restart m70serialnumbers.service || true
+  fi
+fi
+
+# One-time cleanup when upgrading from a version before 1.0.0.8: nginx's
+# general error log (and its rotated copies) may hold visitor addresses from
+# before this site stopped writing errors. Empty the current file and delete
+# the old copies. Only the error log; the access logs never held addresses.
+if [ "$1" = configure ] && [ -n "${2:-}" ] \
+   && dpkg --compare-versions "$2" lt 1.0.0.8~; then
+  if [ -f /var/log/nginx/error.log ]; then
+    : > /var/log/nginx/error.log
+  fi
+  rm -f /var/log/nginx/error.log.[0-9]*
+  echo "m70serialnumbers: cleared nginx's error log of visitor addresses (one time)."
+fi
+
+# Pick up a changed site config: reload nginx if the site is enabled and the
+# whole configuration still passes its test. Never fails the install.
+if [ "$1" = configure ] && [ "${FRESH:-no}" = no ] \
+   && [ -e /etc/nginx/sites-enabled/m70serialnumbers ] \
+   && [ -d /run/systemd/system ]; then
+  if nginx -t -q 2>/dev/null; then
+    deb-systemd-invoke reload nginx.service || true
+  else
+    echo "m70serialnumbers: nginx -t failed; nginx was not reloaded." >&2
   fi
 fi
 

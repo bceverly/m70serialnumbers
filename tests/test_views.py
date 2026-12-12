@@ -90,6 +90,7 @@ def test_home_page_explains_and_counts(client, add_pistol):
     add_pistol(approved=False, production_year=1975)
     body = client.get("/").get_data(as_text=True)
     assert "anonymously" in body
+    assert "Your IP address is" in body and "never recorded" in body
     assert "reviewed before it appears" in body
     assert "m70-pistol.jpg" in body
     assert "CC BY-SA 4.0" in body
@@ -470,3 +471,12 @@ def test_grid_shows_manufacture_date(client, add_pistol):
     assert "<td>Dec 1987</td>" in body
     assert body.count("<td>—</td>") == 2  # no manufacture date, no date code
     assert "<td>1976</td>" in client.get("/year/1976").get_data(as_text=True)
+
+
+def test_register_page_has_photo_privacy_advice(client):
+    """The form advises against photographing the serial, and explains why."""
+    body = client.get("/register").get_data(as_text=True)
+    assert "Photos and your serial number." in body
+    assert "do <strong>not</strong> upload a photo" in body
+    assert "IP\n      address or anything else that identifies you" in body
+    assert body.index("photo-privacy") < body.index('name="left_photo"')

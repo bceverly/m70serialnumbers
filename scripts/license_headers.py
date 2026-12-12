@@ -93,7 +93,7 @@ EXEMPT = [
 
 HASH_SUFFIXES = {
     ".py", ".sh", ".yml", ".yaml", ".toml", ".ini", ".conf", ".service",
-    ".properties", ".txt", ".env", ".mako", ".sample", ".in",
+    ".properties", ".txt", ".env", ".mako", ".sample", ".in", ".maintscript",
 }  # fmt: skip
 HASH_NAMES = {
     "Makefile",
@@ -105,7 +105,6 @@ HASH_NAMES = {
     "debian/postrm",
     "debian/source/options",
     ".githooks/pre-push",
-    "deploy/logrotate/m70serialnumbers",
 }
 
 # Lines are compared with their comment markers removed.

@@ -64,7 +64,17 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     {{ field(form.fire_control_marking, "", maxlength=32) }}
   </fieldset>
   {{ field(form.notes, "Finish, markings, importer, grips, anything of interest.", rows=5, maxlength=2000) }}
-  {{ field(form.left_photo, "JPEG, PNG or WebP. Make sure the full serial number is not readable.", accept="image/jpeg,image/png,image/webp") }}
+  <div class="notice photo-privacy">
+    <p><strong>Photos and your serial number.</strong> If you have privacy
+      concerns, we recommend that you do <strong>not</strong> upload a photo
+      that shows your pistol's serial number: crop it out or cover it before
+      uploading.</p>
+    <p>That said, this site never records your name, email address, IP
+      address or anything else that identifies you, in the database or in
+      its logs. A serial number by itself, with nothing tying it to who owns
+      the pistol, is not much of a privacy issue either way.</p>
+  </div>
+  {{ field(form.left_photo, "JPEG, PNG or WebP.", accept="image/jpeg,image/png,image/webp") }}
   {{ field(form.right_photo, "", accept="image/jpeg,image/png,image/webp") }}
   <div class="field captcha{% if form.captcha.errors %} has-error{% endif %}">
     <img src="{{ url_for('main.captcha_image', challenge_id=form.captcha_id.data) }}"

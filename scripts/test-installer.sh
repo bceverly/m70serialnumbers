@@ -57,8 +57,8 @@ docker run --rm -v "$DEB:/tmp/pkg.deb:ro" ubuntu:26.04 bash -euc '
   check "database at the latest migration" at_head
   check "tls snippet"        test -f /etc/nginx/snippets/m70serialnumbers-ssl.conf
   check "nginx site"         test -f /etc/nginx/sites-available/m70serialnumbers
-  check "error log folder"   test -d /var/log/m70serialnumbers
-  check "logrotate accepts its config" logrotate -d /etc/logrotate.d/m70serialnumbers
+  check "no error log folder" test ! -e /var/log/m70serialnumbers
+  check "no logrotate config" test ! -e /etc/logrotate.d/m70serialnumbers
   cd /opt/m70serialnumbers
   runuser -u m70serialnumbers -- env M70_CONFIG=$CONF \
     .venv/bin/gunicorn --bind 127.0.0.1:8070 --workers 1 --daemon m70serialnumbers.wsgi:app

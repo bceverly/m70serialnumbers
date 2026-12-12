@@ -64,6 +64,8 @@ main { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
 .hero img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
 figcaption { font-size: 0.8rem; color: var(--muted); }
 .notice { border-left: 4px solid var(--warn); padding: 0.5rem 0.75rem; background: #fff7e6; }
+.notice p { margin: 0.25rem 0; }
+.photo-privacy { margin-bottom: 1rem; }
 .flash { border-left: 4px solid var(--accent); padding: 0.5rem 0.75rem; background: #eef5ef; }
 .button, button {
   display: inline-block; padding: 0.55rem 1.1rem; border: 0; border-radius: 4px;
