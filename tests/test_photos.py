@@ -33,7 +33,7 @@ import io
 import re
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageCms, PngImagePlugin
 
 from m70serialnumbers import photos
 from m70serialnumbers.photos import (
@@ -129,3 +129,70 @@ def test_delete_photo(tmp_path):
     assert not (tmp_path / name).exists()
     delete_photo(tmp_path, name)
     delete_photo(tmp_path, None)
+
+
+METADATA_XMP = (
+    b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF '
+    b'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description '
+    b'xmlns:dc="http://purl.org/dc/elements/1.1/" dc:creator="SECRET-OWNER"/>'
+    b"</rdf:RDF></x:xmpmeta>"
+)
+
+
+def _metadata_exif() -> Image.Exif:
+    exif = Image.Exif()
+    exif[0x010F] = "SECRET-MAKE"
+    exif[0x013B] = "SECRET-ARTIST"
+    exif[0x8825] = {1: "N", 2: (40.0, 26.0, 46.0), 3: "W", 4: (79.0, 58.0, 56.0)}
+    return exif
+
+
+def _jpeg_with_everything() -> io.BytesIO:
+    source = io.BytesIO()
+    Image.new("RGB", (60, 40), (120, 80, 40)).save(
+        source,
+        "JPEG",
+        exif=_metadata_exif(),
+        xmp=METADATA_XMP,
+        comment=b"SECRET-COMMENT",
+        icc_profile=ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes(),
+    )
+    source.seek(0)
+    return source
+
+
+def _png_with_text() -> io.BytesIO:
+    info = PngImagePlugin.PngInfo()
+    info.add_text("Author", "SECRET-OWNER")
+    info.add_itxt("XML:com.adobe.xmp", METADATA_XMP.decode())
+    source = io.BytesIO()
+    Image.new("RGB", (60, 40)).save(source, "PNG", pnginfo=info, exif=_metadata_exif())
+    source.seek(0)
+    return source
+
+
+def _webp_with_metadata() -> io.BytesIO:
+    source = io.BytesIO()
+    Image.new("RGB", (60, 40)).save(
+        source, "WEBP", exif=_metadata_exif(), xmp=METADATA_XMP
+    )
+    source.seek(0)
+    return source
+
+
+@pytest.mark.parametrize(
+    "make_source", [_jpeg_with_everything, _png_with_text, _webp_with_metadata]
+)
+def test_no_metadata_of_any_kind_survives(tmp_path, make_source):
+    """EXIF, GPS, XMP, ICC profiles, comments and text chunks are all gone."""
+    source = make_source()
+    assert b"SECRET" in source.getvalue()
+    saved = tmp_path / save_photo(source, tmp_path)
+    data = saved.read_bytes()
+    for marker in (b"SECRET", b"Exif", b"xmpmeta", b"ICC_PROFILE"):
+        assert marker not in data, marker
+    with Image.open(saved) as image:
+        assert not image.getexif()
+        assert "comment" not in image.info
+        assert "icc_profile" not in image.info
+        assert {name for name, _ in image.applist} <= {"APP0"}

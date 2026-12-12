@@ -87,9 +87,15 @@ def save_photo(stream: BinaryIO, folder: Path) -> str:
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise PhotoError("That file could not be read as a photo.") from exc
 
+    # Only the pixels are kept. A new image built from them carries no
+    # metadata at all: EXIF (camera, GPS), XMP, color profiles and JPEG
+    # comments, which Pillow would otherwise copy into the saved file, are
+    # all left behind.
+    clean = Image.frombytes("RGB", image.size, image.tobytes())
+
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{secrets.token_hex(16)}.jpg"
-    image.save(folder / name, "JPEG", quality=JPEG_QUALITY, optimize=True)
+    clean.save(folder / name, "JPEG", quality=JPEG_QUALITY, optimize=True)
     return name
 
 
