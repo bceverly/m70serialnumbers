@@ -458,3 +458,15 @@ def test_trigger_pull_must_be_a_believable_number(app, client, value, message):
     assert response.status_code == 200
     assert message in response.get_data(as_text=True)
     assert not all_pistols(app)
+
+
+def test_grid_shows_manufacture_date(client, add_pistol):
+    """The grid decodes the date code, and shows a dash when it cannot."""
+    add_pistol(date_code="1287", production_year=1987)
+    add_pistol(date_code=None, production_year=1987)
+    add_pistol(date_code="76", production_year=1976)
+    body = client.get("/year/1987").get_data(as_text=True)
+    assert "<th>Manufacture date</th><th>Date code</th>" in body
+    assert "<td>Dec 1987</td>" in body
+    assert body.count("<td>—</td>") == 2  # no manufacture date, no date code
+    assert "<td>1976</td>" in client.get("/year/1976").get_data(as_text=True)

@@ -101,9 +101,12 @@ def pistols_for_year(session: Session, year: int, page: int, size: int) -> Page:
     items = session.scalars(
         select(Pistol)
         .where(*condition)
+        # Shorter serials first (5 digits before 6); then serials without a
+        # letter prefix (123xxx before C-190xxx); then by letter and digits.
         .order_by(
-            Pistol.serial_letter,
             Pistol.serial_digit_count,
+            Pistol.serial_letter.is_not(None),
+            Pistol.serial_letter,
             Pistol.serial_first3,
             Pistol.id,
         )

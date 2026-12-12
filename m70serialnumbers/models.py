@@ -43,6 +43,25 @@ def utcnow() -> datetime:
 
 
 POUND_IN_KG = 0.45359237
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")  # fmt: skip
+
+
+def decode_date_code(code: str | None) -> str | None:
+    """The manufacture date a date code stands for, or None.
+
+    Two digits are a year: "76" is 1976. Four digits are month and year
+    (MMYY): "1287" is Dec 1987. Anything else, including a month outside
+    01-12, is not decoded.
+    """
+    code = (code or "").strip()
+    if not code.isascii() or not code.isdigit():
+        return None
+    if len(code) == 2:
+        return f"19{code}"
+    if len(code) == 4 and 1 <= int(code[:2]) <= 12:
+        return f"{MONTHS[int(code[:2]) - 1]} 19{code[2:]}"
+    return None
 
 
 class Base(DeclarativeBase):  # pylint: disable=too-few-public-methods
@@ -87,6 +106,11 @@ class Pistol(Base):
         hidden = "x" * max(self.serial_digit_count - 3, 0)
         prefix = f"{self.serial_letter}-" if self.serial_letter else ""
         return f"{prefix}{self.serial_first3}{hidden}"
+
+    @property
+    def manufacture_date(self) -> str | None:
+        """The date decoded from the date code, e.g. "Dec 1987" or "1976"."""
+        return decode_date_code(self.date_code)
 
     @property
     def trigger_pull(self) -> str | None:

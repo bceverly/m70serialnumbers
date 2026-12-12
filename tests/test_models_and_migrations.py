@@ -29,12 +29,13 @@
 
 """Model helpers, and that the migrations build exactly the models' schema."""
 
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, inspect
 
-from m70serialnumbers.models import Base, Pistol
+from m70serialnumbers.models import Base, Pistol, decode_date_code
 from tests.conftest import alembic_config
 
 
@@ -95,3 +96,26 @@ def test_migrations_read_the_settings_file(tmp_path, monkeypatch):
     config.attributes.pop("database_url")
     command.upgrade(config, "head")
     assert (tmp_path / "m70.db").is_file()
+
+
+@pytest.mark.parametrize(
+    "code, expected",
+    [
+        ("76", "1976"),
+        (" 88 ", "1988"),
+        ("1287", "Dec 1987"),
+        ("0176", "Jan 1976"),
+        ("1376", None),
+        ("0076", None),
+        ("123", None),
+        ("12/87", None),
+        ("8a", None),
+        ("\u0661\u0662", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_decode_date_code(code, expected):
+    """Two digits are a year; four digits are MMYY; nothing else decodes."""
+    assert decode_date_code(code) == expected
+    assert Pistol(date_code=code).manufacture_date == expected

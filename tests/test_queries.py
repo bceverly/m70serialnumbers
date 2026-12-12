@@ -101,3 +101,33 @@ def test_page_number_below_one_is_page_one(app, add_pistol):
     with session_for(app) as session:
         page = queries.pistols_for_year(session, 1981, 0, 10)
     assert page.number == 1 and len(page.items) == 1
+
+
+def test_year_grid_order(app, add_pistol):
+    """Digit count first, then no-letter serials, then letter and digits."""
+    for letter, first3, digits in [
+        ("C", "190", 6),
+        (None, "123", 6),
+        ("A", "500", 5),
+        ("C", "105", 6),
+        (None, "999", 5),
+        ("B", "001", 6),
+        (None, "050", 6),
+    ]:
+        add_pistol(
+            serial_letter=letter,
+            serial_first3=first3,
+            serial_digit_count=digits,
+            production_year=1984,
+        )
+    with session_for(app) as session:
+        page = queries.pistols_for_year(session, 1984, 1, 25)
+    assert [p.masked_serial for p in page.items] == [
+        "999xx",
+        "A-500xx",
+        "050xxx",
+        "123xxx",
+        "B-001xxx",
+        "C-105xxx",
+        "C-190xxx",
+    ]

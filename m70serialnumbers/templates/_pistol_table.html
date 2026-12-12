@@ -32,7 +32,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <table class="grid">
   <thead>
     <tr>
-      <th>Serial</th><th>Digits</th><th>Date code</th>
+      <th>Serial</th><th>Digits</th><th>Manufacture date</th><th>Date code</th>
       <th>Year</th><th>Photos</th><th></th>
     </tr>
   </thead>
@@ -41,6 +41,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <tr>
       <td class="mono">{{ p.masked_serial }}</td>
       <td>{{ p.serial_digit_count }}</td>
+      <td>{{ p.manufacture_date or "—" }}</td>
       <td>{{ p.date_code or "—" }}</td>
       <td>{% if p.production_year %}<a href="{{ url_for('main.year', year=p.production_year) }}">{{ p.production_year }}</a>{% else %}—{% endif %}</td>
       <td>{{ "yes" if p.left_photo or p.right_photo else "no" }}</td>
