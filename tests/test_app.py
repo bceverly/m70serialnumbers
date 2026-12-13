@@ -54,3 +54,8 @@ def test_upload_too_large(client):
         content_type="application/octet-stream",
     )
     assert response.status_code == 413
+
+
+def test_csrf_tokens_expire(app):
+    """Form tokens are time limited, not valid forever."""
+    assert app.config["WTF_CSRF_TIME_LIMIT"] == 4 * 60 * 60

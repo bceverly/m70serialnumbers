@@ -98,8 +98,8 @@ def test_message_contents():
 
 def test_send_uses_starttls_and_login(monkeypatch):
     """Mail goes out over STARTTLS with the configured login."""
-    FakeSMTP.instances.clear()
-    FakeSMTP.fail_with = None
+    monkeypatch.setattr(FakeSMTP, "instances", [])
+    monkeypatch.setattr(FakeSMTP, "fail_with", None)
     monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
     assert mailer.send_review_email(SETTINGS, PISTOL, "https://x/review/t")
     assert len(FakeSMTP.instances) == 1
@@ -110,12 +110,11 @@ def test_send_uses_starttls_and_login(monkeypatch):
 
 def test_send_failure_is_reported_not_raised(monkeypatch):
     """A mail failure must not lose the registration."""
-    FakeSMTP.fail_with = smtplib.SMTPAuthenticationError(535, b"bad")
+    monkeypatch.setattr(
+        FakeSMTP, "fail_with", smtplib.SMTPAuthenticationError(535, b"bad")
+    )
     monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
-    try:
-        assert mailer.send_review_email(SETTINGS, PISTOL, "u") is False
-    finally:
-        FakeSMTP.fail_with = None
+    assert mailer.send_review_email(SETTINGS, PISTOL, "u") is False
 
 
 def test_disabled_email_logs_the_link(caplog):
@@ -123,3 +122,11 @@ def test_disabled_email_logs_the_link(caplog):
     disabled = EmailSettings(False, "", 0, "", "", "a@b", "a@b")
     assert mailer.send_review_email(disabled, PISTOL, "https://x/review/t")
     assert "https://x/review/t" in caplog.text
+
+
+def test_tls_context_verifies_the_server():
+    """STARTTLS checks the certificate and host name, on TLS 1.2 or later."""
+    context = mailer.tls_context()
+    assert context.verify_mode == mailer.ssl.CERT_REQUIRED
+    assert context.check_hostname
+    assert context.minimum_version >= mailer.ssl.TLSVersion.TLSv1_2

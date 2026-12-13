@@ -110,6 +110,18 @@ def index() -> str:
     )
 
 
+@bp.get("/favicon.ico")
+def favicon() -> Response:
+    """Browsers ask for /favicon.ico whatever the page says."""
+    response = send_from_directory(
+        Path(current_app.root_path) / "static",
+        "favicon.ico",
+        mimetype="image/vnd.microsoft.icon",
+    )
+    response.headers["Cache-Control"] = "public, max-age=604800"
+    return response
+
+
 @bp.get("/healthz")
 def healthz() -> tuple[str, int, dict[str, str]]:
     """Liveness check for monitoring: answers only if the database does."""
@@ -123,6 +135,26 @@ def _render_register(form: RegisterForm) -> str:
     form.captcha_id.data = challenge.id
     form.captcha.data = ""
     return render_template("register.html", form=form)
+
+
+def _save_photos(form: RegisterForm) -> dict[str, str | None] | None:
+    """Save the uploaded photos; None (and none kept) if one is refused."""
+    upload_path = settings().upload_path
+    saved: dict[str, str | None] = {}
+    try:
+        for side in SIDES:
+            upload: FileStorage | None = getattr(form, f"{side}_photo").data
+            saved[side] = (
+                save_photo(upload.stream, upload_path)
+                if upload and upload.filename
+                else None
+            )
+    except PhotoError as exc:
+        for name in saved.values():
+            delete_photo(upload_path, name)
+        form.left_photo.errors = [*form.left_photo.errors, str(exc)]
+        return None
+    return saved
 
 
 @bp.route("/register", methods=["GET", "POST"])
@@ -140,20 +172,8 @@ def register() -> str | Response:
         ]
         return _render_register(form)
 
-    upload_path = settings().upload_path
-    saved: dict[str, str | None] = {}
-    try:
-        for side in SIDES:
-            upload: FileStorage | None = getattr(form, f"{side}_photo").data
-            saved[side] = (
-                save_photo(upload.stream, upload_path)
-                if upload and upload.filename
-                else None
-            )
-    except PhotoError as exc:
-        for name in saved.values():
-            delete_photo(upload_path, name)
-        form.left_photo.errors = [*form.left_photo.errors, str(exc)]
+    saved = _save_photos(form)
+    if saved is None:
         return _render_register(form)
 
     token = secrets.token_urlsafe(32)

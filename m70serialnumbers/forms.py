@@ -38,6 +38,7 @@ from datetime import date
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField
 from wtforms import (
+    Form,
     HiddenField,
     IntegerField,
     StringField,
@@ -232,13 +233,12 @@ class RegisterForm(FlaskForm):
             )
 
 
-class SearchForm(FlaskForm):
-    """Find where a partial serial falls among the registered examples."""
+class SearchForm(Form):
+    """Find where a partial serial falls among the registered examples.
 
-    class Meta:  # pylint: disable=too-few-public-methods
-        """A read-only GET form needs no CSRF token."""
-
-        csrf = False
+    A read-only GET form, so a plain WTForms form: it changes nothing, and a
+    CSRF token in the address would leak into links and bookmarks.
+    """
 
     letter = StringField(
         "Letter prefix", filters=[_upper], validators=[Optional(), LETTER]

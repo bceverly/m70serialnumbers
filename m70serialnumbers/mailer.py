@@ -75,6 +75,15 @@ def build_review_message(
     return message
 
 
+def tls_context() -> ssl.SSLContext:
+    """TLS that verifies the mail server's certificate and host name."""
+    context = ssl.create_default_context()
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.check_hostname = True
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 def send_review_email(settings: EmailSettings, pistol: Pistol, review_url: str) -> bool:
     """Send the review email; return False instead of raising on failure."""
     if not settings.enabled:
@@ -85,7 +94,7 @@ def send_review_email(settings: EmailSettings, pistol: Pistol, review_url: str) 
         with smtplib.SMTP(
             settings.smtp_host, settings.smtp_port, timeout=SMTP_TIMEOUT
         ) as smtp:
-            smtp.starttls(context=ssl.create_default_context())
+            smtp.starttls(context=tls_context())
             smtp.login(settings.username, settings.password)
             smtp.send_message(message)
     except smtplib.SMTPException, OSError:

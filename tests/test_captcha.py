@@ -165,7 +165,9 @@ def test_check_answer_rejects_empty_and_oversized_input(app):
 
 def test_render_png_varies():
     """The same code is drawn differently each time."""
-    assert captcha.render_png("ABCDE") != captcha.render_png("ABCDE")
+    first = captcha.render_png("ABCDE")
+    second = captcha.render_png("ABCDE")
+    assert first != second
 
 
 def test_challenge_id_is_rendered_once(client):

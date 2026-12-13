@@ -78,7 +78,8 @@ def test_search_pages_around_the_term(app, add_pistol):
         first = queries.search_page(session, term, 1, 2)
         last = queries.search_page(session, term, 3, 2)
         clamped = queries.search_page(session, term, -1, 2)
-    assert default.number == 2 and default.pages == 3
+    assert default.number == 2
+    assert default.pages == 3
     assert ids(default) == [None, made[2].id]
     assert ids(first) == [made[0].id, made[1].id]
     assert ids(last) == [made[3].id]
@@ -103,7 +104,8 @@ def test_page_arithmetic():
     assert Page([], 1, 0, 25).pages == 1
     page = Page([], 2, 51, 25)
     assert page.pages == 3
-    assert page.has_previous and page.has_next
+    assert page.has_previous
+    assert page.has_next
     assert not Page([], 3, 51, 25).has_next
 
 
@@ -112,7 +114,8 @@ def test_page_number_below_one_is_page_one(app, add_pistol):
     add_pistol(production_year=1981)
     with session_for(app) as session:
         page = queries.pistols_for_year(session, 1981, 0, 10)
-    assert page.number == 1 and len(page.items) == 1
+    assert page.number == 1
+    assert len(page.items) == 1
 
 
 def test_year_grid_order(app, add_pistol):

@@ -73,6 +73,7 @@ EXEMPT = [
     "*.md",
     "*.jpg",
     "*.png",
+    "*.ico",
     "*.svg",
     "debian/copyright",
     "debian/source/format",

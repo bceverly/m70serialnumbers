@@ -41,7 +41,7 @@ import secrets
 from pathlib import Path
 from typing import BinaryIO
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_DIMENSION = 2000
@@ -84,7 +84,8 @@ def save_photo(stream: BinaryIO, folder: Path) -> str:
                 )
             original.thumbnail((MAX_DIMENSION, MAX_DIMENSION))
             image = ImageOps.exif_transpose(original).convert("RGB")
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+    # OSError covers UnidentifiedImageError, Pillow's not-a-picture error.
+    except (OSError, Image.DecompressionBombError) as exc:
         raise PhotoError("That file could not be read as a photo.") from exc
 
     # Only the pixels are kept. A new image built from them carries no

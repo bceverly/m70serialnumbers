@@ -46,6 +46,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   appear on the site until it has been approved.</p>
 <form method="post" enctype="multipart/form-data" class="register-form" novalidate>
   {{ form.hidden_tag() }}
+  {% if form.csrf_token and form.csrf_token.errors %}
+  <p class="error">This form was open too long and has expired. Please check
+    your entries, re-attach any photos and submit it again.</p>
+  {% endif %}
   {{ field(form.serial_letter, "The letter before the number, e.g. the D in D-240399. Leave blank if there is none.", size=2, maxlength=1) }}
   {{ field(form.serial_first3, "e.g. 240 for D-240399.", size=4, maxlength=3, inputmode="numeric") }}
   {{ field(form.serial_digit_count, "e.g. 6 for D-240399.", min=3, max=10) }}

@@ -45,6 +45,9 @@ CONTENT_SECURITY_POLICY = (
     "form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 )
 
+# How long a form's CSRF token stays valid.
+CSRF_TOKEN_SECONDS = 4 * 60 * 60
+
 
 def create_app(settings: Settings | None = None) -> Flask:
     """Build the Flask app from the settings file (or the settings given)."""
@@ -55,7 +58,8 @@ def create_app(settings: Settings | None = None) -> Flask:
         MAX_CONTENT_LENGTH=settings.max_upload_mb * 1024 * 1024,
         SESSION_COOKIE_SECURE=settings.public_url.startswith("https://"),
         SESSION_COOKIE_SAMESITE="Lax",
-        WTF_CSRF_TIME_LIMIT=None,
+        # Long enough to fill in the registration form at leisure.
+        WTF_CSRF_TIME_LIMIT=CSRF_TOKEN_SECONDS,
         M70_SETTINGS=settings,
     )
     # nginx sits in front and sets X-Forwarded-For / -Proto.

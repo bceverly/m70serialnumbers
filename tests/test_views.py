@@ -90,12 +90,14 @@ def test_home_page_explains_and_counts(client, add_pistol):
     add_pistol(approved=False, production_year=1975)
     body = client.get("/").get_data(as_text=True)
     assert "anonymously" in body
-    assert "Your IP address is" in body and "never recorded" in body
+    assert "Your IP address is" in body
+    assert "never recorded" in body
     assert "reviewed before it appears" in body
     assert "m70-pistol.jpg" in body
     assert "CC BY-SA 4.0" in body
     assert "<span>2</span> pistols registered" in body
-    assert "/year/1988" in body and "/year/1990" in body
+    assert "/year/1988" in body
+    assert "/year/1990" in body
     assert "/year/1975" not in body
 
 
@@ -213,7 +215,8 @@ def test_honeypot_discards_bots(app, client, sent):
 def test_submitted_page(client):
     """The thank-you page repeats that listings are reviewed."""
     body = client.get("/submitted").get_data(as_text=True)
-    assert "once it" in body and "approved" in body
+    assert "once it" in body
+    assert "approved" in body
 
 
 def test_review_approve_then_delete(app, client, sent):
@@ -267,7 +270,8 @@ def test_pistol_detail_and_photos(client, add_pistol):
     """Approved pistols are public; missing photos and bad sides are 404."""
     pistol = add_pistol(notes="Import marked", production_year=1984)
     body = client.get(f"/pistol/{pistol.id}").get_data(as_text=True)
-    assert "D-240xxx" in body and "Import marked" in body
+    assert "D-240xxx" in body
+    assert "Import marked" in body
     assert client.get(f"/photo/{pistol.id}/left").status_code == 404
     assert client.get(f"/photo/{pistol.id}/top").status_code == 404
     assert client.get("/pistol/999").status_code == 404
@@ -288,12 +292,15 @@ def test_year_listing_is_paged(client, add_pistol):
 
     first = client.get("/year/1985").get_data(as_text=True)
     assert "3 registered examples" in first
-    assert "D-100xxx" in first and "D-200xxx" in first
+    assert "D-100xxx" in first
+    assert "D-200xxx" in first
     assert "D-300xxx" not in first
-    assert "Page 1 of 2" in first and "page=2" in first
+    assert "Page 1 of 2" in first
+    assert "page=2" in first
 
     second = client.get("/year/1985?page=2").get_data(as_text=True)
-    assert "D-300xxx" in second and "D-400xxx" not in second
+    assert "D-300xxx" in second
+    assert "D-400xxx" not in second
     assert "page=1" in second
 
     assert client.get("/year/1999").status_code == 404
@@ -303,12 +310,14 @@ def test_search(client, add_pistol):
     """The term is a red row in listing order; an empty registry says so."""
     empty = client.get("/search?letter=D&first3=240").get_data(as_text=True)
     assert "No approved registrations yet" in empty
-    assert 'class="search-term"' in empty and "D-240xxx" in empty
+    assert 'class="search-term"' in empty
+    assert "D-240xxx" in empty
 
     add_pistol(serial_letter="G", serial_first3="100")
     add_pistol(serial_letter="C", serial_first3="900")
     body = client.get("/search?letter=d&first3=245").get_data(as_text=True)
-    assert "2 registered examples" in body and "Page 1 of 2" in body
+    assert "2 registered examples" in body
+    assert "Page 1 of 2" in body
     assert body.index("C-900xxx") < body.index("D-245xxx")
     assert "G-100xxx" not in body
     assert body.index('class="search-term"') < body.index("D-245xxx")
@@ -322,14 +331,18 @@ def test_search_opens_on_the_terms_page(client, add_pistol):
         as_text=True
     )
     assert "Page 2 of 2" in body
-    assert "D-002xxx" not in body and "D-003xxx" in body
+    assert "D-002xxx" not in body
+    assert "D-003xxx" in body
     assert body.index('class="search-term"') < body.index("D-003xxx</td>")
-    assert "first3=003" in body and "letter=D" in body and "page=1" in body
+    assert "first3=003" in body
+    assert "letter=D" in body
+    assert "page=1" in body
     assert "digit_count=6" in body
 
     first = client.get("/search?letter=D&first3=003&digit_count=6&page=1")
     text = first.get_data(as_text=True)
-    assert "D-001xxx" in text and "D-002xxx" in text
+    assert "D-001xxx" in text
+    assert "D-002xxx" in text
     assert 'class="search-term"' not in text
     assert "Page 2 of 2" in client.get("/search?letter=D&first3=003&page=99").get_data(
         as_text=True
@@ -341,6 +354,14 @@ def test_search_form_errors_and_blank(client):
     assert "Find closest" in client.get("/search").get_data(as_text=True)
     body = client.get("/search?first3=24x").get_data(as_text=True)
     assert "exactly three digits" in body
+
+
+def test_search_labels_name_their_inputs(client):
+    """Each search label points at its input, for screen readers."""
+    body = client.get("/").get_data(as_text=True)
+    for name in ("letter", "first3", "digit_count"):
+        assert f'<label for="{name}">' in body
+        assert f'id="{name}"' in body
 
 
 def test_not_found_page(client):
@@ -504,3 +525,28 @@ def test_register_page_has_photo_privacy_advice(client):
     assert "do <strong>not</strong> upload a photo" in body
     assert "IP\n      address or anything else that identifies you" in body
     assert body.index("photo-privacy") < body.index('name="left_photo"')
+
+
+def test_expired_form_says_so(app, client):
+    """A missing or stale CSRF token explains itself instead of failing silently."""
+    app.config["WTF_CSRF_ENABLED"] = True
+    body = client.post("/register", data={"serial_first3": "240"}).get_data(
+        as_text=True
+    )
+    assert "open too long and has expired" in body
+
+
+def test_favicon(client):
+    """Pages link the icons, and /favicon.ico answers for browsers that ask."""
+    body = client.get("/").get_data(as_text=True)
+    assert "/static/favicon.svg" in body
+    assert "/static/favicon.ico" in body
+    assert "/static/apple-touch-icon.png" in body
+    response = client.get("/favicon.ico")
+    assert response.status_code == 200
+    assert response.mimetype == "image/vnd.microsoft.icon"
+    assert response.data[:4] == b"\x00\x00\x01\x00"
+    response.close()
+    svg = client.get("/static/favicon.svg")
+    assert svg.status_code == 200
+    svg.close()
