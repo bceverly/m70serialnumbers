@@ -233,7 +233,7 @@ class RegisterForm(FlaskForm):
 
 
 class SearchForm(FlaskForm):
-    """Find the closest registered examples to a partial serial."""
+    """Find where a partial serial falls among the registered examples."""
 
     class Meta:  # pylint: disable=too-few-public-methods
         """A read-only GET form needs no CSRF token."""

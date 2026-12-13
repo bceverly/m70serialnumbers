@@ -300,16 +300,40 @@ def test_year_listing_is_paged(client, add_pistol):
 
 
 def test_search(client, add_pistol):
-    """Closest matches are listed; an empty registry says so."""
+    """The term is a red row in listing order; an empty registry says so."""
     empty = client.get("/search?letter=D&first3=240").get_data(as_text=True)
     assert "No approved registrations yet" in empty
+    assert 'class="search-term"' in empty and "D-240xxx" in empty
 
-    add_pistol(serial_first3="250", production_year=1987)
-    add_pistol(serial_first3="900")
-    body = client.get("/search?letter=d&first3=245&digit_count=6").get_data(
+    add_pistol(serial_letter="G", serial_first3="100")
+    add_pistol(serial_letter="C", serial_first3="900")
+    body = client.get("/search?letter=d&first3=245").get_data(as_text=True)
+    assert "2 registered examples" in body and "Page 1 of 2" in body
+    assert body.index("C-900xxx") < body.index("D-245xxx")
+    assert "G-100xxx" not in body
+    assert body.index('class="search-term"') < body.index("D-245xxx")
+
+
+def test_search_opens_on_the_terms_page(client, add_pistol):
+    """It opens where the term falls, and the pager keeps the query."""
+    for first3 in ("001", "002", "003"):
+        add_pistol(serial_first3=first3)
+    body = client.get("/search?letter=D&first3=003&digit_count=6").get_data(
         as_text=True
     )
-    assert body.index("D-250xxx") < body.index("D-900xxx")
+    assert "Page 2 of 2" in body
+    assert "D-002xxx" not in body and "D-003xxx" in body
+    assert body.index('class="search-term"') < body.index("D-003xxx</td>")
+    assert "first3=003" in body and "letter=D" in body and "page=1" in body
+    assert "digit_count=6" in body
+
+    first = client.get("/search?letter=D&first3=003&digit_count=6&page=1")
+    text = first.get_data(as_text=True)
+    assert "D-001xxx" in text and "D-002xxx" in text
+    assert 'class="search-term"' not in text
+    assert "Page 2 of 2" in client.get("/search?letter=D&first3=003&page=99").get_data(
+        as_text=True
+    )
 
 
 def test_search_form_errors_and_blank(client):

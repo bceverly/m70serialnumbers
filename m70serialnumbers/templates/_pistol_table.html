@@ -38,6 +38,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   </thead>
   <tbody>
     {% for p in pistols %}
+    {% if p is none %}
+    <tr class="search-term">
+      <td class="mono">{{ term.masked_serial }}</td>
+      <td>{{ term.digit_count }}</td>
+      <td>—</td><td>—</td><td>—</td><td>—</td>
+      <td>Your search</td>
+    </tr>
+    {% else %}
     <tr>
       <td class="mono">{{ p.masked_serial }}</td>
       <td>{{ p.serial_digit_count }}</td>
@@ -47,6 +55,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       <td>{{ "yes" if p.left_photo or p.right_photo else "no" }}</td>
       <td><a href="{{ url_for('main.pistol_detail', pistol_id=p.id) }}">Details</a></td>
     </tr>
+    {% endif %}
     {% endfor %}
   </tbody>
 </table>

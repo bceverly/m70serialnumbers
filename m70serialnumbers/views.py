@@ -203,17 +203,33 @@ def submitted() -> str:
 
 @bp.get("/search")
 def search() -> str:
-    """Closest registered examples to a partial serial number."""
+    """Where a partial serial falls among the registered examples."""
     form = SearchForm(request.args)
-    results = None
+    page = term = None
+    query: dict[str, str | int] = {}
     if request.args and form.validate():
-        results = queries.closest_pistols(
-            get_session(),
+        term = queries.SearchTerm(
             form.letter.data or None,
             form.first3.data,
-            form.digit_count.data,
+            form.digit_count.data or queries.DEFAULT_DIGIT_COUNT,
         )
-    return render_template("search.html", form=form, results=results)
+        page = queries.search_page(
+            get_session(),
+            term,
+            request.args.get("page", type=int),
+            settings().page_size,
+        )
+        # The search terms, carried by the pager links.
+        query = {
+            name: value
+            for name, value in (
+                ("letter", form.letter.data),
+                ("first3", form.first3.data),
+                ("digit_count", form.digit_count.data),
+            )
+            if value
+        }
+    return render_template("search.html", form=form, page=page, term=term, query=query)
 
 
 @bp.get("/year/<int:year>")

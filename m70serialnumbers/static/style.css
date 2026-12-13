@@ -92,6 +92,7 @@ input, textarea {
 .grid { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .grid th, .grid td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; }
 .grid thead th { background: #eef1f4; }
+.grid .search-term td { color: var(--danger); font-weight: 700; background: #fdeeee; }
 .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; }
 .pager { display: flex; gap: 1rem; align-items: center; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.25rem; }

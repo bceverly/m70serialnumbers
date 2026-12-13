@@ -38,39 +38,51 @@ def session_for(app):
     return app.extensions["m70_sessionmaker"]()
 
 
-def test_closest_prefers_same_letter_then_digits_then_distance(app, add_pistol):
-    """Ranking order is letter, then digit count, then numeric distance."""
-    near_other_letter = add_pistol(serial_letter="E", serial_first3="241")
-    far_same_letter = add_pistol(serial_first3="500")
-    near_same_letter = add_pistol(serial_first3="238")
-    wrong_digits = add_pistol(serial_first3="240", serial_digit_count=7)
+def ids(page):
+    """Pistol ids on a page, with None where the search term sits."""
+    return [p.id if p else None for p in page.items]
+
+
+def test_search_places_term_in_listing_order(app, add_pistol):
+    """Digits, then no letter, then letters A-Z, then digits; term before equals."""
+    six_g = add_pistol(serial_letter="G", serial_first3="000")
+    six_c = add_pistol(serial_letter="C", serial_first3="900")
+    six_plain = add_pistol(serial_letter=None, serial_first3="999")
+    five_g = add_pistol(serial_letter="G", serial_first3="999", serial_digit_count=5)
+    same = add_pistol(serial_letter="D", serial_first3="240")
     add_pistol(serial_first3="240", approved=False)
-
+    term = queries.SearchTerm("D", "240", 6)
     with session_for(app) as session:
-        found = queries.closest_pistols(session, "D", "240", 6)
-    assert [p.id for p in found] == [
-        near_same_letter.id,
-        far_same_letter.id,
-        wrong_digits.id,
-        near_other_letter.id,
-    ]
+        page = queries.search_page(session, term, None, 10)
+    assert ids(page) == [five_g.id, six_plain.id, six_c.id, None, same.id, six_g.id]
+    assert page.total == 6
 
 
-def test_closest_without_letter_prefers_no_letter(app, add_pistol):
-    """With no letter given, serials without a letter rank first."""
-    lettered = add_pistol(serial_first3="240")
-    plain = add_pistol(serial_letter=None, serial_first3="300")
+def test_search_term_without_letter_leads_lettered(app, add_pistol):
+    """A plain serial sorts ahead of every lettered one with the same digits."""
+    lettered = add_pistol(serial_letter="A", serial_first3="000")
+    plain = add_pistol(serial_letter=None, serial_first3="100")
+    term = queries.SearchTerm(None, "500", 6)
     with session_for(app) as session:
-        found = queries.closest_pistols(session, None, "240")
-    assert [p.id for p in found] == [plain.id, lettered.id]
+        page = queries.search_page(session, term, None, 10)
+    assert ids(page) == [plain.id, None, lettered.id]
+    assert term.masked_serial == "500xxx"
 
 
-def test_closest_respects_limit(app, add_pistol):
-    """At most limit results."""
-    for _ in range(4):
-        add_pistol()
+def test_search_pages_around_the_term(app, add_pistol):
+    """Pages count the term as a row; the default page is the term's."""
+    made = [add_pistol(serial_first3=f"{n:03d}") for n in (1, 2, 4, 5)]
+    term = queries.SearchTerm("D", "003", 6)
     with session_for(app) as session:
-        assert len(queries.closest_pistols(session, "D", "240", limit=3)) == 3
+        default = queries.search_page(session, term, None, 2)
+        first = queries.search_page(session, term, 1, 2)
+        last = queries.search_page(session, term, 3, 2)
+        clamped = queries.search_page(session, term, -1, 2)
+    assert default.number == 2 and default.pages == 3
+    assert ids(default) == [None, made[2].id]
+    assert ids(first) == [made[0].id, made[1].id]
+    assert ids(last) == [made[3].id]
+    assert clamped.number == 1
 
 
 def test_counts_and_years(app, add_pistol):

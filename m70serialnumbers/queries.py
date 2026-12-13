@@ -33,12 +33,24 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import Integer, case, cast, func, select
+from sqlalchemy import case, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from .models import Pistol
 
-SEARCH_LIMIT = 10
+# Digit count assumed for a search that leaves it blank (the common case).
+DEFAULT_DIGIT_COUNT = 6
+
+# Listing order, used by the year pages and search: shorter serials first
+# (5 digits before 6, which is also numeric order); then serials without a
+# letter prefix (123xxx before C-190xxx); then by letter and digits.
+_HAS_LETTER = case((Pistol.serial_letter.is_(None), 0), else_=1)
+_SERIAL_KEY = (
+    Pistol.serial_digit_count,
+    _HAS_LETTER,
+    func.coalesce(Pistol.serial_letter, ""),
+    Pistol.serial_first3,
+)
 
 
 @dataclass(frozen=True)
@@ -53,7 +65,7 @@ class YearCount:
 class Page:
     """One page of a listing."""
 
-    items: list[Pistol]
+    items: list[Pistol | None]
     number: int
     total: int
     size: int
@@ -101,47 +113,76 @@ def pistols_for_year(session: Session, year: int, page: int, size: int) -> Page:
     items = session.scalars(
         select(Pistol)
         .where(*condition)
-        # Shorter serials first (5 digits before 6); then serials without a
-        # letter prefix (123xxx before C-190xxx); then by letter and digits.
-        .order_by(
-            Pistol.serial_digit_count,
-            Pistol.serial_letter.is_not(None),
-            Pistol.serial_letter,
-            Pistol.serial_first3,
-            Pistol.id,
-        )
+        .order_by(*_SERIAL_KEY, Pistol.id)
         .offset((page - 1) * size)
         .limit(size)
     ).all()
     return Page(list(items), page, total, size)
 
 
-def closest_pistols(
-    session: Session,
-    letter: str | None,
-    first3: str,
-    digit_count: int | None = None,
-    limit: int = SEARCH_LIMIT,
-) -> list[Pistol]:
-    """Approved pistols nearest to a partial serial.
+@dataclass(frozen=True)
+class SearchTerm:
+    """A searched partial serial, shown as a row among the registrations."""
 
-    Ranked by, in order: the same letter prefix (or the same lack of one), the
-    same number of digits when given, and then the numeric distance between
-    the first three digits.
+    letter: str | None
+    first3: str
+    digit_count: int
+
+    @property
+    def masked_serial(self) -> str:
+        """Written like a registration, e.g. D-240xxx."""
+        hidden = "x" * max(self.digit_count - 3, 0)
+        prefix = f"{self.letter}-" if self.letter else ""
+        return f"{prefix}{self.first3}{hidden}"
+
+
+def _rows_before(session: Session, term: SearchTerm) -> int:
+    """How many approved pistols sort ahead of the search term."""
+    term_key = (
+        term.digit_count,
+        1 if term.letter else 0,
+        term.letter or "",
+        term.first3,
+    )
+    return (
+        session.scalar(
+            select(func.count(Pistol.id)).where(
+                Pistol.approved.is_(True), tuple_(*_SERIAL_KEY) < tuple_(*term_key)
+            )
+        )
+        or 0
+    )
+
+
+def search_page(
+    session: Session, term: SearchTerm, page: int | None, size: int
+) -> Page:
+    """Every approved pistol in listing order, with the search term in its place.
+
+    The term is one extra row (None in the items), placed ahead of any
+    registration with the same serial. With no page asked for, the page
+    holding the term is shown.
     """
-    if letter:
-        letter_rank = case((Pistol.serial_letter == letter, 0), else_=1)
-    else:
-        letter_rank = case((Pistol.serial_letter.is_(None), 0), else_=1)
-    order = [letter_rank]
-    if digit_count:
-        order.append(case((Pistol.serial_digit_count == digit_count, 0), else_=1))
-    order += [func.abs(cast(Pistol.serial_first3, Integer) - int(first3)), Pistol.id]
-    return list(
+    approved = Pistol.approved.is_(True)
+    position = _rows_before(session, term)
+    registered = session.scalar(select(func.count(Pistol.id)).where(approved)) or 0
+    total = registered + 1
+    pages = (total + size - 1) // size
+    number = min(max(page or position // size + 1, 1), pages)
+
+    start = (number - 1) * size
+    end = min(start + size, total)
+    term_here = start <= position < end
+    rows = list(
         session.scalars(
             select(Pistol)
-            .where(Pistol.approved.is_(True))
-            .order_by(*order)
-            .limit(limit)
+            .where(approved)
+            .order_by(*_SERIAL_KEY, Pistol.id)
+            .offset(start - (1 if start > position else 0))
+            .limit(end - start - (1 if term_here else 0))
         )
     )
+    items: list[Pistol | None] = rows
+    if term_here:
+        items.insert(position - start, None)
+    return Page(items, number, total, size)

@@ -32,19 +32,27 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 {% extends "base.html" %}
 {% block title %}Search · M70 Serial Numbers{% endblock %}
 {% block content %}
-<h1>Find the closest examples</h1>
-<p>Enter the letter prefix (if any) and the first three digits of a serial
-  number. Results are ordered by the same prefix first, then the same number
-  of digits, then how close the first three digits are.</p>
+<h1>Where does my serial fall?</h1>
+<p>Enter the letter prefix (if any), the first three digits and the total
+  number of digits of a serial number (6 is assumed if you leave it blank).
+  Your serial is shown in red among the registered examples, in the same
+  order as the year pages: fewer digits first, then serials with no prefix,
+  then by prefix from A to Z, then by the digits.</p>
 {% include "_serial_form.html" %}
 {% for name, errors in form.errors.items() %}
   {% for e in errors %}<p class="error">{{ form[name].label.text }}: {{ e }}</p>{% endfor %}
 {% endfor %}
-{% if results is not none %}
-  {% if results %}
-    {% with pistols = results %}{% include "_pistol_table.html" %}{% endwith %}
-  {% else %}
-    <p>No approved registrations yet.</p>
+{% if page is not none %}
+  {% set registered = page.total - 1 %}
+  <p>{{ registered }} registered example{{ "" if registered == 1 else "s" }}.
+    {% if not registered %}No approved registrations yet.{% endif %}</p>
+  {% with pistols = page.items %}{% include "_pistol_table.html" %}{% endwith %}
+  {% if page.pages > 1 %}
+  <nav class="pager">
+    {% if page.has_previous %}<a href="{{ url_for('main.search', page=page.number - 1, **query) }}">« Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.pages }}</span>
+    {% if page.has_next %}<a href="{{ url_for('main.search', page=page.number + 1, **query) }}">Next »</a>{% endif %}
+  </nav>
   {% endif %}
 {% endif %}
 {% endblock %}

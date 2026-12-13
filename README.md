@@ -45,8 +45,9 @@ Live site: <https://m70serialnumbers.com>
   well, the production year, notes, and photos of the left and right sides.
 - **Review before publishing.** Each registration emails the administrator
   a private link to approve or delete it. Nothing appears until approved.
-- **Date your pistol.** Search by letter and first three digits to see the
-  closest registered examples.
+- **Date your pistol.** Enter a letter prefix, the first three digits and the
+  digit count to see where that serial falls among the registered examples:
+  it is shown as a red row in the listing, on its page.
 - **Browse by year.** The home page shows the total count and every
   production year on record; each year opens a paged table.
 
