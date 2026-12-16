@@ -110,6 +110,12 @@ def index() -> str:
     )
 
 
+@bp.get("/where-to-look")
+def where_to_look() -> str:
+    """Where the serial, date code and electropencil numbers are on the pistol."""
+    return render_template("where_to_look.html")
+
+
 @bp.get("/favicon.ico")
 def favicon() -> Response:
     """Browsers ask for /favicon.ico whatever the page says."""
@@ -135,6 +141,17 @@ def _render_register(form: RegisterForm) -> str:
     form.captcha_id.data = challenge.id
     form.captcha.data = ""
     return render_template("register.html", form=form)
+
+
+def render_expired_register() -> str:
+    """The registration form after its CSRF token was refused.
+
+    The entries come back (photos must be attached again) with the form's
+    errors, which include the expired token, so the page says what happened.
+    """
+    form = RegisterForm()
+    form.validate()
+    return _render_register(form)
 
 
 def _save_photos(form: RegisterForm) -> dict[str, str | None] | None:

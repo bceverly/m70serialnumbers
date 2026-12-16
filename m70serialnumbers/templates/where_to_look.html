@@ -1,0 +1,119 @@
+{#-
+Copyright (c) 2026 Bryan C. Everly
+All rights reserved.
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-#}
+
+{% extends "base.html" %}
+{% block title %}Where to look · M70 Serial Numbers{% endblock %}
+{% block content %}
+<h1>Where to find the numbers</h1>
+<p class="lede">
+  Everything the registration form asks for is marked somewhere on the
+  pistol. Some of it is on the outside. The electropencil numbers are on
+  surfaces you only see after field-stripping the pistol.
+</p>
+
+<h2>On the outside</h2>
+<figure class="diagram photo-diagram">
+  <div class="diagram-scroll">
+  <svg viewBox="-60 0 1960 900" role="img" aria-labelledby="outside-title outside-desc">
+    <title id="outside-title">Factory serial numbers on the right side of an M70</title>
+    <desc id="outside-desc">The serial number is stamped on the right side of
+      the slide and of the frame, and on the barrel hood, where it shows
+      through the ejection port. The date code is stamped at the bottom of
+      the magazine well.</desc>
+    <image href="{{ url_for('static', filename='m70-pistol.jpg') }}"
+           x="350" y="0" width="1200" height="900"/>
+
+    <path class="leader stamp" d="M863 193V54"/>
+    <ellipse class="ring stamp" cx="863" cy="213" rx="64" ry="20"/>
+    <text class="callout stamp" text-anchor="end">
+      <tspan class="kind" x="850" y="44">Serial number</tspan>
+      <tspan x="850" y="72">on the slide</tspan>
+    </text>
+
+    <path class="leader stamp" d="M1042 142V54"/>
+    <ellipse class="ring stamp" cx="1042" cy="160" rx="54" ry="18"/>
+    <text class="callout stamp">
+      <tspan class="kind" x="1055" y="44">Serial number on the barrel hood,</tspan>
+      <tspan x="1055" y="72">seen through the ejection port</tspan>
+    </text>
+
+    <path class="leader stamp" d="M694 273H350"/>
+    <ellipse class="ring stamp" cx="750" cy="273" rx="56" ry="18"/>
+    <text class="callout stamp" text-anchor="end">
+      <tspan class="kind" x="340" y="266">Serial number</tspan>
+      <tspan x="340" y="294">on the frame</tspan>
+    </text>
+
+    <path class="leader stamp" d="M755 792L640 870H350"/>
+    <circle class="dot stamp" cx="755" cy="792" r="10"/>
+    <text class="callout stamp" text-anchor="end">
+      <tspan class="kind" x="340" y="862">Date code:</tspan>
+      <tspan x="340" y="890">bottom of the magazine well</tspan>
+    </text>
+  </svg>
+  </div>
+  <figcaption>
+    Photo: <a href="https://commons.wikimedia.org/wiki/File:Pi%C5%A1tola_M70_desna.JPG">“Pištola M70 desna”</a>
+    by Rizik123, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>,
+    via Wikimedia Commons; resized, labels added. The labeled figure is
+    shared under the same license.
+  </figcaption>
+</figure>
+<p>On the form, enter only the letter prefix (the D in D-240399), the first
+  three digits and how many digits there are. Never the full number.</p>
+
+<h2>Inside: the electropencil numbers</h2>
+<p>
+  Electropencil numbers were engraved by hand on the major parts. They
+  appear to be assembly numbers, unrelated to the serial number, used to keep
+  the parts of one pistol together, so on an all-original pistol all four
+  should match each other.
+  They are faint and scratchy, so a flashlight held at a low angle helps.
+  Clear the pistol and remove the magazine before taking it apart.
+</p>
+{% include "_parts_diagram.html" %}
+<ul class="where-list">
+  <li><strong>Frame:</strong> inside the magazine well, near the bottom.</li>
+  <li><strong>Slide:</strong> on the underside, in the channel the barrel sits in.</li>
+  <li><strong>Barrel:</strong> on top of the barrel, just ahead of the hood
+    (toward the muzzle). It is covered by the slide until the pistol is apart.</li>
+  <li><strong>Hammer group</strong> (fire control group): on the side of the
+    housing, below the pins.</li>
+  <li><strong>Serial number</strong> (stamped): on the right side of the slide
+    and of the frame, and on the barrel hood.</li>
+  <li><strong>Date code:</strong> stamped at the bottom of the magazine well,
+    often a two-digit year.</li>
+</ul>
+<p>Enter each electropencil number as written. If one part's number does
+  not match the others, that part was most likely swapped in from another
+  pistol; enter it as written too.</p>
+<p><a class="button" href="{{ url_for('main.register') }}">Register your pistol</a></p>
+{% endblock %}

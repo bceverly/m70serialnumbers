@@ -1,0 +1,169 @@
+{#-
+Copyright (c) 2026 Bryan C. Everly
+All rights reserved.
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-#}
+
+{#- The numbered parts of a field-stripped M70, drawn, with leader lines to
+    where each number is. Muzzle to the right, as in the side photo. Colors and
+    type come from style.css (the CSP allows no inline styles). -#}
+<figure class="diagram parts-diagram">
+  <div class="diagram-scroll">
+  <svg viewBox="0 0 1440 1110" role="img" aria-labelledby="parts-title parts-desc">
+    <title id="parts-title">Where the numbers are on a field-stripped M70</title>
+    <desc id="parts-desc">Electropencil numbers: underside of the slide in the
+      barrel channel; top of the barrel just ahead of the hood; inside the
+      magazine well near the bottom; side of the hammer group housing, below
+      the pins. The date code is stamped at the bottom of the magazine well.
+      The serial number is stamped on the right side of the slide and of the
+      frame, and on the barrel hood.</desc>
+    <defs>
+      <pattern id="m70-checker" width="12" height="12" patternUnits="userSpaceOnUse"
+               patternTransform="rotate(45)">
+        <rect class="grip-fill" width="12" height="12"/>
+        <path class="checker-line" d="M0 0H12M0 0V12"/>
+      </pattern>
+    </defs>
+
+    {#- Slide, upside down so its underside shows. -#}
+    <g transform="translate(220 40)">
+      <rect class="part" x="245" y="60" width="885" height="110" rx="10"/>
+      <path class="detail" d="M258 73H1117M258 157H1117"/>
+      <rect class="part-recess" x="330" y="88" width="780" height="54" rx="27"/>
+      <rect class="part-recess" x="292" y="92" width="38" height="46" rx="4"/>
+      <circle class="hole" cx="311" cy="115" r="6"/>
+    </g>
+    <text class="part-title" x="465" y="242">Slide, seen from below</text>
+
+    {#- Barrel. -#}
+    <g transform="translate(220 40)">
+      <path class="part" d="M420 296H500L490 322H430Z"/>
+      <rect class="part" x="515" y="256" width="390" height="40" rx="4"/>
+      <rect class="part" x="400" y="236" width="118" height="60" rx="6"/>
+    </g>
+    <text class="part-title" x="620" y="396">Barrel</text>
+
+    {#- Frame, right side, slide and hammer group removed. -#}
+    <g transform="translate(220 180)">
+      <path class="part" fill-rule="evenodd" d="
+        M248 245 L990 245 L990 302 L880 306
+        C860 380 820 470 760 488 L640 490
+        C600 490 575 470 565 450 L520 770 Q518 790 498 790
+        L222 790 Q200 790 198 770 L180 340 Q176 300 205 280 Z
+        M700 328 A85 72 0 1 0 700.1 328 Z"/>
+      <path class="detail" d="M712 330 Q730 380 694 432"/>
+      <rect class="part-recess" x="215" y="248" width="112" height="66" rx="4"/>
+      <path class="grip" fill="url(#m70-checker)"
+            d="M232 342 L536 342 L548 412 L508 742 L236 742 L216 378 Z"/>
+      <path class="well" d="M300 330 L478 330 L446 784 L292 784 Z"/>
+    </g>
+    <text class="part-title" x="760" y="1004">Frame</text>
+
+    {#- Hammer group (fire control group), lifted out of the frame. -#}
+    <g transform="translate(1100 640)">
+      <path class="part" d="M8 40 L8 6 Q12 -8 34 -4 L46 40 Z"/>
+      <rect class="part" x="108" y="170" width="16" height="22" rx="3"/>
+      <rect class="part" x="0" y="40" width="130" height="140" rx="8"/>
+      <circle class="pin" cx="34" cy="110" r="11"/>
+      <circle class="pin" cx="96" cy="110" r="11"/>
+    </g>
+    <text class="part-title" x="1165" y="618" text-anchor="middle">Hammer group</text>
+
+    {#- Callouts: factory-stamped serial numbers. The slide is seen from below
+        with the muzzle to the right, so its right side is the top edge. -#}
+    <path class="leader stamp" d="M733 100V84H450"/>
+    <circle class="dot stamp" cx="733" cy="100" r="9"/>
+    <text class="callout stamp" text-anchor="end">
+      <tspan class="kind" x="440" y="92">Serial number (stamped):</tspan>
+      <tspan x="440" y="120">right side of the slide</tspan>
+    </text>
+
+    <path class="leader stamp" d="M679 306H610"/>
+    <circle class="dot stamp" cx="679" cy="306" r="9"/>
+    <text class="callout stamp" text-anchor="end">
+      <tspan class="kind" x="600" y="300">Serial number (stamped):</tspan>
+      <tspan x="600" y="328">on the barrel hood</tspan>
+    </text>
+
+    <path class="leader stamp" d="M620 452H400"/>
+    <circle class="dot stamp" cx="620" cy="452" r="9"/>
+    <text class="callout stamp" text-anchor="end">
+      <tspan class="kind" x="390" y="446">Serial number (stamped):</tspan>
+      <tspan x="390" y="474">right side of the frame</tspan>
+    </text>
+
+    {#- Callouts: electropencil numbers and the date code. -#}
+    <path class="leader pencil" d="M940 155V46"/>
+    <circle class="dot pencil" cx="940" cy="155" r="9"/>
+    <text class="callout pencil" text-anchor="end">
+      <tspan class="kind" x="926" y="40">Electropencil number:</tspan>
+      <tspan x="926" y="68">underside, in the barrel channel</tspan>
+    </text>
+
+    <path class="leader pencil" d="M780 296V252H1130"/>
+    <circle class="dot pencil" cx="780" cy="296" r="9"/>
+    <text class="callout pencil">
+      <tspan class="kind" x="1140" y="244">Electropencil number:</tspan>
+      <tspan x="1140" y="272">top of the barrel,</tspan>
+      <tspan x="1140" y="300">just ahead of the hood</tspan>
+    </text>
+
+    <path class="leader pencil" d="M590 900H400"/>
+    <circle class="dot pencil" cx="590" cy="900" r="9"/>
+    <text class="callout pencil" text-anchor="end">
+      <tspan class="kind" x="390" y="894">Electropencil number:</tspan>
+      <tspan x="390" y="922">inside the magazine well,</tspan>
+      <tspan x="390" y="950">near the bottom</tspan>
+    </text>
+
+    <path class="leader stamp" d="M590 970L400 1000"/>
+    <circle class="dot stamp" cx="590" cy="970" r="9"/>
+    <text class="callout stamp" text-anchor="end">
+      <tspan class="kind" x="390" y="994">Date code (stamped):</tspan>
+      <tspan x="390" y="1022">bottom of the magazine well</tspan>
+    </text>
+
+    <path class="leader pencil" d="M1165 792V866"/>
+    <circle class="dot pencil" cx="1165" cy="792" r="9"/>
+    <text class="callout pencil" text-anchor="middle">
+      <tspan class="kind" x="1165" y="894">Electropencil number:</tspan>
+      <tspan x="1165" y="922">side of the housing,</tspan>
+      <tspan x="1165" y="950">below the pins</tspan>
+    </text>
+
+    <g class="legend">
+      <circle class="dot pencil" cx="60" cy="1080" r="9"/>
+      <text class="callout" x="80" y="1088">Electropencil number (engraved by hand)</text>
+      <circle class="dot stamp" cx="620" cy="1080" r="9"/>
+      <text class="callout" x="640" y="1088">Stamped by the factory</text>
+    </g>
+  </svg>
+  </div>
+  <figcaption>The parts that carry numbers, taken apart (drawing, not to
+    scale). The slide is drawn upside down so its underside shows.</figcaption>
+</figure>

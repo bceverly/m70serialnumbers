@@ -58,14 +58,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   {{ field(form.trigger_pull, "Measured with a trigger gauge, e.g. 5.5. From kilograms, multiply by 2.2.", size=6, maxlength=5, inputmode="decimal") }}
   <fieldset class="markings">
     <legend>Electropencil markings (optional)</legend>
-    <p class="hint">Numbers hand-engraved on the parts, often to match the
-      frame. Enter each as written. If a marking repeats your serial
-      number, keep the first three digits and replace the rest with x, e.g.
-      D-240xxx.</p>
-    {{ field(form.frame_marking, "Inside the magazine well.", maxlength=32) }}
+    <p class="hint">Assembly numbers hand-engraved on the parts, unrelated to
+      the serial number. On an all-original pistol all four match. You will need to field-strip the pistol to see them; the drawing
+      shows where each one is (more on the
+      <a href="{{ url_for('main.where_to_look') }}">where to look</a> page).
+      Enter each as written, including any that do not match.</p>
+    <details class="parts-help" open>
+      <summary>Where to look</summary>
+      {% include "_parts_diagram.html" %}
+    </details>
+    {{ field(form.frame_marking, "Inside the magazine well, near the bottom.", maxlength=32) }}
     {{ field(form.slide_marking, "Underside of the slide, in the barrel channel.", maxlength=32) }}
-    {{ field(form.barrel_marking, "", maxlength=32) }}
-    {{ field(form.fire_control_marking, "", maxlength=32) }}
+    {{ field(form.barrel_marking, "Top of the barrel, just ahead of the hood (toward the muzzle).", maxlength=32) }}
+    {{ field(form.fire_control_marking, "Side of the hammer group housing, below the pins.", maxlength=32) }}
   </fieldset>
   {{ field(form.notes, "Finish, markings, importer, grips, anything of interest.", rows=5, maxlength=2000) }}
   <div class="notice photo-privacy">

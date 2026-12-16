@@ -31,7 +31,6 @@
 
 from __future__ import annotations
 
-import re
 import unicodedata
 from datetime import date
 
@@ -75,10 +74,6 @@ MARKING = Regexp(
     r"^[A-Za-z0-9 ./#-]*$",
     message="Use only letters, digits, spaces, dots, slashes, dashes and #.",
 )
-MARKING_HINT = (
-    "If it repeats your full serial number, keep the first three digits and "
-    "replace the rest with x, e.g. D-240xxx."
-)
 
 
 def _marking_field(label: str) -> StringField:
@@ -117,21 +112,6 @@ def _upper(value: str | None) -> str | None:
     return value.upper() if value else value
 
 
-def reveals_serial(marking: str, first3: str | None) -> bool:
-    """Whether a marking repeats the serial number beyond its first three digits.
-
-    Electropencil numbers are often the pistol's own serial. The site keeps
-    only the first three digits of a serial, so a run of digits that starts
-    with those three and goes on is refused, and the owner is asked to mask
-    it (D-240xxx). Other numbers, such as a part's own 9487, are kept.
-    """
-    if not first3:
-        return False
-    return any(
-        len(run) > 3 and run.startswith(first3) for run in re.findall(r"\d+", marking)
-    )
-
-
 class RegisterForm(FlaskForm):
     """Register a pistol."""
 
@@ -157,8 +137,8 @@ class RegisterForm(FlaskForm):
     )
     frame_marking = _marking_field("Frame (inside the magazine well)")
     slide_marking = _marking_field("Slide (underside, in the barrel channel)")
-    barrel_marking = _marking_field("Barrel")
-    fire_control_marking = _marking_field("Fire control group")
+    barrel_marking = _marking_field("Barrel (top, ahead of the hood)")
+    fire_control_marking = _marking_field("Fire control group (side of the housing)")
     # Text, not FloatField: float() would accept "nan" and "inf", which slip
     # past range checks. The pattern allows only plain numbers.
     trigger_pull = StringField(
@@ -189,23 +169,6 @@ class RegisterForm(FlaskForm):
         validators=[DataRequired(message="Type the characters from the picture.")],
     )
     submit = SubmitField("Submit for review")
-
-    MARKING_FIELDS = (
-        "frame_marking",
-        "slide_marking",
-        "barrel_marking",
-        "fire_control_marking",
-    )
-
-    def validate(self, extra_validators=None) -> bool:
-        """Field checks, then: no marking may give away the full serial."""
-        valid = super().validate(extra_validators)
-        for name in self.MARKING_FIELDS:
-            field = getattr(self, name)
-            if field.data and reveals_serial(field.data, self.serial_first3.data):
-                field.errors = [*field.errors, MARKING_HINT]
-                valid = False
-        return valid
 
     @property
     def trigger_pull_lb(self) -> float | None:

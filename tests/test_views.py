@@ -421,38 +421,15 @@ def test_markings_are_optional(app, client, sent):
     assert len(sent) == 1
 
 
-@pytest.mark.parametrize(
-    "field",
-    ["frame_marking", "slide_marking", "barrel_marking", "fire_control_marking"],
-)
-def test_marking_that_reveals_a_full_serial_is_refused(app, client, field):
-    """Digits that go on past the serial's first three are refused."""
-    response = client.post("/register", data=registration(app, **{field: "D-240399"}))
-    assert response.status_code == 200
-    assert "replace the rest with x" in response.get_data(as_text=True)
-    assert not all_pistols(app)
-
-
-def test_other_numbers_are_accepted(app, client, sent):
-    """A part number that is not the serial is kept as written."""
-    markings = {name: "9487" for name in MARKINGS}
+def test_markings_are_kept_as_written(app, client, sent):
+    """Assembly numbers are unrelated to the serial and are kept as written,
+    even when their digits happen to start like the serial's."""
+    markings = {name: "2409487" for name in MARKINGS}
     response = client.post("/register", data=registration(app, **markings))
     assert response.status_code == 302
     (pistol,) = all_pistols(app)
-    assert [what for _, what in pistol.markings] == ["9487"] * 4
+    assert [what for _, what in pistol.markings] == ["2409487"] * 4
     assert len(sent) == 1
-
-
-def test_reveals_serial_needs_the_first_three_digits():
-    """Without valid serial digits there is nothing to compare against."""
-    from m70serialnumbers.forms import (  # pylint: disable=import-outside-toplevel
-        reveals_serial,
-    )
-
-    assert not reveals_serial("240399", None)
-    assert reveals_serial("No. 240399", "240")
-    assert not reveals_serial("240", "240")
-    assert not reveals_serial("1240399", "240")
 
 
 def test_marking_character_set(app, client):
@@ -530,10 +507,20 @@ def test_register_page_has_photo_privacy_advice(client):
 def test_expired_form_says_so(app, client):
     """A missing or stale CSRF token explains itself instead of failing silently."""
     app.config["WTF_CSRF_ENABLED"] = True
-    body = client.post("/register", data={"serial_first3": "240"}).get_data(
-        as_text=True
-    )
+    response = client.post("/register", data={"serial_first3": "240"})
+    body = response.get_data(as_text=True)
+    assert response.status_code == 400
     assert "open too long and has expired" in body
+    assert 'value="240"' in body  # the entries are kept
+
+
+def test_csrf_protects_every_post(app, client):
+    """Protection is app-wide, so a POST without a token is refused anywhere."""
+    app.config["WTF_CSRF_ENABLED"] = True
+    response = client.post("/review/not-a-token", data={"action": "approve"})
+    assert response.status_code == 400
+    assert "CSRF" in response.get_data(as_text=True)
+    assert "csrf" in app.extensions
 
 
 def test_favicon(client):
@@ -550,3 +537,41 @@ def test_favicon(client):
     svg = client.get("/static/favicon.svg")
     assert svg.status_code == 200
     svg.close()
+
+
+def test_where_to_look_page(client):
+    """The guide labels where each number is, and every page links to it."""
+    response = client.get("/where-to-look")
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "underside, in the barrel channel" in body
+    assert "just ahead of the hood" in body
+    assert "below the pins" in body
+    assert "inside the magazine well" in body
+    assert "right side of the frame" in body
+    assert "/static/m70-pistol.jpg" in body
+    assert "CC BY-SA 4.0" in body
+    home = client.get("/").get_data(as_text=True)
+    assert 'href="/where-to-look"' in home
+    assert "/static/m70-parts-diagram.jpg" in home
+    picture = client.get("/static/m70-parts-diagram.jpg")
+    assert picture.status_code == 200
+    picture.close()
+
+
+def test_register_form_shows_where_to_look(client):
+    """The markings section carries the parts drawing and a hint for each part."""
+    body = client.get("/register").get_data(as_text=True)
+    assert body.index('class="diagram parts-diagram"') < body.index(
+        'name="frame_marking"'
+    )
+    assert "Top of the barrel, just ahead of the hood (toward the muzzle)." in body
+    assert "Side of the hammer group housing, below the pins." in body
+
+
+def test_diagrams_use_no_inline_styles(client):
+    """The CSP forbids inline styles, so the drawings must style by class."""
+    for page in ("/where-to-look", "/register"):
+        body = client.get(page).get_data(as_text=True)
+        assert "style=" not in body
+        assert "<style" not in body

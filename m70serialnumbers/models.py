@@ -126,8 +126,8 @@ class Pistol(Base):
         return [
             ("Frame (inside the magazine well)", self.frame_marking),
             ("Slide (underside, barrel channel)", self.slide_marking),
-            ("Barrel", self.barrel_marking),
-            ("Fire control group", self.fire_control_marking),
+            ("Barrel (top, ahead of the hood)", self.barrel_marking),
+            ("Fire control group (side of the housing)", self.fire_control_marking),
         ]
 
     def photo_name(self, side: str) -> str | None:

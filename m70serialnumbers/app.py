@@ -31,14 +31,15 @@
 
 from __future__ import annotations
 
-from flask import Flask, render_template
+from flask import Flask, render_template, request
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.wrappers import Response
 
 from . import __version__, db
 from .config import Settings, load_settings
-from .views import bp
+from .views import bp, render_expired_register
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'none'; "
@@ -66,6 +67,9 @@ def create_app(settings: Settings | None = None) -> Flask:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)  # type: ignore[method-assign]
     settings.upload_path.mkdir(parents=True, exist_ok=True)
     db.init_app(app, settings.database_url)
+    # Every POST, PUT, PATCH and DELETE needs a valid token, including any
+    # route added later without a form.
+    CSRFProtect(app)
     app.register_blueprint(bp)
 
     @app.context_processor
@@ -79,6 +83,14 @@ def create_app(settings: Settings | None = None) -> Flask:
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("X-Frame-Options", "DENY")
         return response
+
+    @app.errorhandler(CSRFError)
+    def _csrf_error(exc: CSRFError) -> tuple[str, int]:
+        # Someone who left the registration form open too long gets the form
+        # back with their entries and an explanation, not a bare error page.
+        if request.endpoint == "main.register":
+            return render_expired_register(), 400
+        return render_template("error.html", error=exc), 400
 
     @app.errorhandler(HTTPException)
     def _http_error(exc: HTTPException) -> tuple[str, int]:

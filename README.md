@@ -48,6 +48,12 @@ Live site: <https://m70serialnumbers.com>
 - **Date your pistol.** Enter a letter prefix, the first three digits and the
   digit count to see where that serial falls among the registered examples:
   it is shown as a red row in the listing, on its page.
+- **Where to look.** A labeled photo shows the stamped serial numbers and
+  date code, and a labeled drawing of the field-stripped parts shows where
+  each electropencil number is (frame, slide, barrel, hammer group). The
+  drawing also appears next to the markings on the registration form, and
+  as a picture under the home page photo (`make parts-diagram` re-renders
+  that picture after the drawing changes).
 - **Browse by year.** The home page shows the total count and every
   production year on record; each year opens a paged table.
 
@@ -79,6 +85,7 @@ each registration is written to `server.log` instead of being emailed.
 | `make headers-check` / `make headers-fix` | Every source file must start with the copyright and BSD 3-Clause header / add it where missing |
 | `make lint` | black, pylint, shellcheck; **any** message fails |
 | `make test` | pytest; fails under 80% line coverage, on any warning, and on any skipped test |
+| `make parts-diagram` | Re-render `static/m70-parts-diagram.jpg` (home page picture) from the parts drawing; needs Chrome or Chromium |
 | `make coverage-badge` | Rewrite `docs/images/coverage.svg` from the last test run (`make release` does this for you) |
 | `make security` | semgrep, bandit, pip-audit, Snyk, gitleaks; any finding or missing tool fails |
 | `make release [VERSION=1.2.3.4]` | lint + security + test, confirm (y/N), bump, commit, tag `v1.2.3.4`, push |
@@ -128,7 +135,8 @@ the top, and every page shows the version, copyright and license.
 The home page photo is
 [“Pištola M70 desna”](https://commons.wikimedia.org/wiki/File:Pi%C5%A1tola_M70_desna.JPG)
 by Rizik123, licensed
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized.
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), resized. The labeled
+version of it on the where-to-look page is shared under the same license.
 
 Zastava is a trademark of its owner. This project is not affiliated with or
 endorsed by Zastava Arms.

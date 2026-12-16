@@ -150,6 +150,10 @@ headers-fix: $(VENV_PY) ## Add the copyright and BSD 3-Clause header where it is
 test: $(VENV_PY) ## Unit tests; fails under 80% line coverage or on any skip or warning
 	@$(VENV)/bin/pytest
 
+.PHONY: parts-diagram
+parts-diagram: $(VENV_PY) ## Re-render static/m70-parts-diagram.jpg from the parts drawing
+	@scripts/render-parts-diagram.sh
+
 .PHONY: coverage-badge
 coverage-badge: $(VENV_PY) ## Rewrite docs/images/coverage.svg from the last make test
 	@$(VENV_PY) scripts/coverage_badge.py

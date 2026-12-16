@@ -38,6 +38,7 @@
   --paper: #fbfbf9;
   --warn: #8a5a00;
   --danger: #9b1c1c;
+  --pencil: #b4531a;
 }
 * { box-sizing: border-box; }
 body {
@@ -104,3 +105,41 @@ input, textarea {
 .review-actions { display: flex; gap: 1rem; margin-top: 1.5rem; }
 @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
 .captcha img { border: 1px solid var(--line); border-radius: 4px; margin-bottom: 0.4rem; }
+
+/* Labeled diagrams (where-to-look page and the registration form). */
+.diagram { margin: 1rem 0 1.5rem; }
+.diagram-scroll { overflow-x: auto; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.diagram .part { fill: #e6e9e4; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.diagram .part-recess { fill: #bcc3bb; stroke: var(--ink); stroke-width: 2; }
+.diagram .detail { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.diagram .hole { fill: var(--ink); }
+.diagram .pin { fill: #bcc3bb; stroke: var(--ink); stroke-width: 3; }
+.diagram .grip { stroke: var(--ink); stroke-width: 2; }
+.diagram .grip-fill { fill: #d3d8d1; }
+.diagram .checker-line { stroke: #8c968d; stroke-width: 1.5; }
+.diagram .well { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 10 7; }
+.diagram .part-title {
+  font-size: 19px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; fill: var(--muted);
+}
+.diagram .leader { fill: none; stroke-width: 2.5; }
+.diagram .leader.pencil { stroke: var(--pencil); }
+.diagram .leader.stamp { stroke: var(--accent); }
+.diagram .dot { stroke: #ffffff; stroke-width: 3; }
+.diagram .dot.pencil { fill: var(--pencil); }
+.diagram .dot.stamp { fill: var(--accent); }
+.diagram .ring { fill: none; stroke-width: 4; }
+.diagram .ring.stamp { stroke: #ffffff; }
+.diagram .callout {
+  font-size: 23px; fill: var(--ink);
+  paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round;
+}
+.diagram .callout .kind { font-weight: 700; }
+.diagram .callout.pencil .kind { fill: var(--pencil); }
+.diagram .callout.stamp .kind { fill: var(--accent); }
+.photo-diagram .callout { font-size: 27px; }
+.parts-help { margin: 0 0 1rem; }
+.parts-help summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.parts-link { display: block; margin-top: 1rem; }
+.where-list li { margin-bottom: 0.35rem; }

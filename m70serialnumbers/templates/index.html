@@ -41,6 +41,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       by Rizik123, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>,
       via Wikimedia Commons; resized.
     </figcaption>
+    <a class="parts-link" href="{{ url_for('main.where_to_look') }}">
+      <img src="{{ url_for('static', filename='m70-parts-diagram.jpg') }}" width="1200" height="900"
+           alt="Drawing of the M70's slide, barrel, frame and hammer group, showing where each electropencil number and the date code are">
+    </a>
+    <figcaption><a href="{{ url_for('main.where_to_look') }}">Where to find the numbers</a>:
+      the electropencil numbers and date code on a field-stripped pistol.</figcaption>
   </figure>
   <div class="intro">
     <h1>Zastava M70 serial number registry</h1>
@@ -60,7 +66,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       <li>the date code from the bottom of the magazine well, if any,</li>
       <li>the year of production, if you know it,</li>
       <li>electro-pencil numbers on the frame, slide, barrel and fire
-        control group, and the trigger pull weight, if you want to add them,</li>
+        control group, and the trigger pull weight, if you want to add them
+        (<a href="{{ url_for('main.where_to_look') }}">where to find them</a>),</li>
       <li>any notes you want to add, and optional photos of each side.</li>
     </ul>
     <p>No names, email addresses or accounts. <strong>Your IP address is

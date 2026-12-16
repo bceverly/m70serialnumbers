@@ -34,6 +34,8 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 - [x] `make database-reset` to clear test data (registrations and photos)
 - [x] Self-hosted image captcha on registration (single use, 30-minute expiry,
       no third party, no JavaScript); nginx rate limit on captcha images
+- [x] Where-to-look page: labeled photo of the stamped serials and a labeled
+      drawing of the stripped parts with each electropencil number (2026-12-16)
 - [x] Debian package runs the database migrations on every install and upgrade
       (installer test proves an upgrade brings an older schema forward)
 
