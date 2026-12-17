@@ -156,6 +156,31 @@ def test_register_creates_pending_listing_and_emails(app, client, sent):
     assert "<span>0</span> pistols registered" in body
 
 
+@pytest.mark.parametrize(
+    "entered, stored",
+    [
+        (("1286", ""), ("1286", 1986)),  # year left blank: read from the code
+        (("86", ""), ("86", 1986)),
+        (("1286", "1985"), ("1286", 1985)),  # an entered year wins
+        (("8385", ""), ("8385", None)),  # unreadable code: no year
+        (("None", ""), (None, None)),
+        (("n/a", ""), (None, None)),
+    ],
+)
+def test_year_from_date_code(app, client, entered, stored):
+    """The year is filled in from the date code; "None" means no date code."""
+    data = registration(app, date_code=entered[0], production_year=entered[1])
+    assert client.post("/register", data=data).status_code == 302
+    (pistol,) = all_pistols(app)
+    assert (pistol.date_code, pistol.production_year) == stored
+
+
+def test_stylesheet_link_changes_with_the_version(client):
+    """A new release gets a new stylesheet URL, so browsers do not keep the old one."""
+    body = client.get("/").get_data(as_text=True)
+    assert f"style.css?v={__version__}" in body
+
+
 def test_register_without_optional_fields(app, client, sent):
     """Only the serial pieces are required."""
     data = registration(

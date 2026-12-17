@@ -53,7 +53,8 @@ from wtforms.validators import (
     ValidationError,
 )
 
-FIRST_PRODUCTION_YEAR = 1970
+from .models import FIRST_PRODUCTION_YEAR, NO_DATE_CODE
+
 IMAGE_TYPES = ["jpg", "jpeg", "png", "webp"]
 LETTER = Regexp(r"^[A-Za-z]$", message="Enter a single letter, or leave it blank.")
 THREE_DIGITS = Regexp(r"^\d{3}$", message="Enter exactly three digits.")
@@ -107,6 +108,12 @@ def _strip(value: str | None) -> str | None:
     return " ".join(value.split()) if value else value
 
 
+def _date_code(value: str | None) -> str | None:
+    """A date code; "None", "n/a" and the like mean there is none."""
+    value = _strip(value)
+    return None if value and value.lower() in NO_DATE_CODE else value
+
+
 def _upper(value: str | None) -> str | None:
     value = _strip(value)
     return value.upper() if value else value
@@ -129,7 +136,7 @@ class RegisterForm(FlaskForm):
     )
     date_code = StringField(
         "Date code (bottom of the magazine well)",
-        filters=[_strip],
+        filters=[_date_code],
         validators=[Optional(), Length(max=32), DATE_CODE],
     )
     production_year = IntegerField(

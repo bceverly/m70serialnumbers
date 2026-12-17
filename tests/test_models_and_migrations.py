@@ -33,9 +33,9 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
-from m70serialnumbers.models import Base, Pistol, decode_date_code
+from m70serialnumbers.models import Base, Pistol, date_code_year, decode_date_code
 from tests.conftest import alembic_config
 
 
@@ -108,7 +108,14 @@ def test_migrations_read_the_settings_file(tmp_path, monkeypatch):
         ("1376", None),
         ("0076", None),
         ("123", None),
-        ("12/87", None),
+        ("12/87", "Dec 1987"),
+        ("12-87", "Dec 1987"),
+        ("3", None),  # 1973 or 2003: not guessed
+        ("05", "2005"),
+        ("69", None),
+        ("1986", "1986"),
+        ("1969", None),
+        ("8385", None),
         ("8a", None),
         ("\u0661\u0662", None),
         ("", None),
@@ -116,6 +123,72 @@ def test_migrations_read_the_settings_file(tmp_path, monkeypatch):
     ],
 )
 def test_decode_date_code(code, expected):
-    """Two digits are a year; four digits are MMYY; nothing else decodes."""
+    """Years run from 1970 to the present; four digits are MMYY or a year."""
     assert decode_date_code(code) == expected
     assert Pistol(date_code=code).manufacture_date == expected
+    assert date_code_year(code) == (int(expected[-4:]) if expected else None)
+
+
+def test_date_code_year_is_never_in_the_future(monkeypatch):
+    """A code that would be a future year is not read."""
+    import datetime  # pylint: disable=import-outside-toplevel
+
+    from m70serialnumbers import models  # pylint: disable=import-outside-toplevel
+
+    class Today(datetime.date):
+        """A fixed today."""
+
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 17)
+
+    monkeypatch.setattr(models, "date", Today)
+    assert date_code_year("26") == 2026
+    assert date_code_year("27") is None
+    assert date_code_year("99") == 1999
+    assert date_code_year("7") is None
+
+
+def test_migration_0005_cleans_date_codes_and_fills_years(tmp_path):
+    """ "None" codes are cleared; blank years come from readable codes."""
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    config = alembic_config(url)
+    command.upgrade(config, "0004")
+    engine = create_engine(url)
+    rows = [
+        ("126", "None", None),
+        ("162", "1286", 1985),  # an entered year is kept
+        ("173", "1287", None),
+        ("190", "88", None),
+        ("262", "3", None),
+        ("135", "8385", None),  # not readable: left alone
+        ("246", None, None),
+    ]
+    with engine.begin() as connection:
+        for first3, code, year in rows:
+            connection.execute(
+                text(
+                    "INSERT INTO pistols (serial_first3, serial_digit_count, date_code,"
+                    " production_year, approved, review_token_hash, created_at)"
+                    " VALUES (:f, 6, :c, :y, 1, :f, '2026-12-17')"
+                ),
+                {"f": first3, "c": code, "y": year},
+            )
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        after = dict(
+            (first3, (code, year))
+            for first3, code, year in connection.execute(
+                text("SELECT serial_first3, date_code, production_year FROM pistols")
+            )
+        )
+    engine.dispose()
+    assert after == {
+        "126": (None, None),
+        "162": ("1286", 1985),
+        "173": ("1287", 1987),
+        "190": ("88", 1988),
+        "262": ("3", None),
+        "135": ("8385", None),
+        "246": (None, None),
+    }

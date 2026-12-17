@@ -58,7 +58,7 @@ from .config import Settings
 from .db import get_session
 from .forms import RegisterForm, ReviewForm, SearchForm
 from .mailer import send_review_email
-from .models import Pistol, utcnow
+from .models import Pistol, date_code_year, utcnow
 from .photos import PhotoError, delete_photo, save_photo
 
 bp = Blueprint("main", __name__)
@@ -203,7 +203,9 @@ def register() -> str | Response:
         serial_first3=form.serial_first3.data,
         serial_digit_count=form.serial_digit_count.data,
         date_code=form.date_code.data or None,
-        production_year=form.production_year.data,
+        # Left blank, the year comes from the date code when that can be read.
+        production_year=form.production_year.data
+        or date_code_year(form.date_code.data),
         trigger_pull_lb=form.trigger_pull_lb,
         notes=form.notes.data or None,
         frame_marking=form.frame_marking.data or None,

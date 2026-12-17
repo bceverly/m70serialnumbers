@@ -31,7 +31,8 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import re
+from datetime import UTC, date, datetime
 
 from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -47,21 +48,57 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")  # fmt: skip
 
 
-def decode_date_code(code: str | None) -> str | None:
-    """The manufacture date a date code stands for, or None.
+# The M70 was made from 1970 on; a date code is read as a year in that span.
+FIRST_PRODUCTION_YEAR = 1970
+# What people type for "there is no date code"; stored as no date code.
+NO_DATE_CODE = frozenset({"none", "n/a", "na", "no", "unknown", "-", "--", "—", "?"})
 
-    Two digits are a year: "76" is 1976. Four digits are month and year
-    (MMYY): "1287" is Dec 1987. Anything else, including a month outside
-    01-12, is not decoded.
+
+def _year_from_digits(digits: str) -> int | None:
+    """1970-present from one, two or four year digits, or None."""
+    year = int(digits)
+    if year < 100:
+        year += 1900 if year >= FIRST_PRODUCTION_YEAR - 1900 else 2000
+    return year if FIRST_PRODUCTION_YEAR <= year <= date.today().year else None
+
+
+def parse_date_code(code: str | None) -> tuple[int | None, int | None] | None:
+    """(month or None, year) for a date code, or None if it cannot be read.
+
+    A single digit is not read: it could be the 1970s or the 2000s. Two digits are a year,
+    1970 to the present ("76" is 1976, "05" is 2005). Four digits are MMYY
+    ("1287" is Dec 1987); a separator between them is allowed ("12/87").
+    Four digits that are not MMYY may be a whole year ("1986"). Anything else, or a year outside 1970 to the present, is not read.
     """
     code = (code or "").strip()
-    if not code.isascii() or not code.isdigit():
+    match = re.fullmatch(r"(\d{1,2})[ ./-]?(\d{2})|(\d{2})", code, re.ASCII)
+    month = year = None
+    if match and match[3] is not None:
+        year = _year_from_digits(match[3])
+    elif match and (len(match[1]) == 2 or not match[0].isdigit()):  # not 123
+        if 1 <= int(match[1]) <= 12:
+            month, year = int(match[1]), _year_from_digits(match[2])
+        if year is None and code.isdigit() and len(code) == 4:
+            # Not MMYY; it may be a whole year, e.g. 1986.
+            month, year = None, int(code)
+            if not FIRST_PRODUCTION_YEAR <= year <= date.today().year:
+                year = None
+    return (month, year) if year is not None else None
+
+
+def date_code_year(code: str | None) -> int | None:
+    """The production year a date code stands for, or None."""
+    parsed = parse_date_code(code)
+    return parsed[1] if parsed else None
+
+
+def decode_date_code(code: str | None) -> str | None:
+    """The manufacture date a date code stands for ("Dec 1987", "1988"), or None."""
+    parsed = parse_date_code(code)
+    if parsed is None:
         return None
-    if len(code) == 2:
-        return f"19{code}"
-    if len(code) == 4 and 1 <= int(code[:2]) <= 12:
-        return f"{MONTHS[int(code[:2]) - 1]} 19{code[2:]}"
-    return None
+    month, year = parsed
+    return f"{MONTHS[month - 1]} {year}" if month else str(year)
 
 
 class Base(DeclarativeBase):  # pylint: disable=too-few-public-methods

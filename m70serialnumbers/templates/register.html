@@ -60,8 +60,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   {{ field(form.serial_letter, "The letter before the number, e.g. the D in D-240399. Leave blank if there is none.", size=2, maxlength=1) }}
   {{ field(form.serial_first3, "e.g. 240 for D-240399.", size=4, maxlength=3, inputmode="numeric") }}
   {{ field(form.serial_digit_count, "e.g. 6 for D-240399.", min=3, max=10) }}
-  {{ field(form.date_code, "Often a two-digit year stamped at the bottom of the magazine well.", maxlength=32) }}
-  {{ field(form.production_year, "Only if you know it, e.g. from import paperwork.") }}
+  {{ field(form.date_code, "Often a two-digit year (86) or month and year (1286) stamped at the bottom of the magazine well. Leave blank if there is none.", maxlength=32) }}
+  {{ field(form.production_year, "Leave blank to have it filled in from the date code. Enter it only if you know better, e.g. from import paperwork.") }}
   {{ field(form.trigger_pull, "Measured with a trigger gauge, e.g. 5.5. From kilograms, multiply by 2.2.", size=6, maxlength=5, inputmode="decimal") }}
   <fieldset class="markings">
     <legend>Electropencil markings (optional)</legend>
