@@ -47,8 +47,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <form method="post" enctype="multipart/form-data" class="register-form" novalidate>
   {{ form.hidden_tag() }}
   {% if form.csrf_token and form.csrf_token.errors %}
+  {% if form.csrf_token.errors == ["refused"] %}
+  <p class="error">This form could not be accepted. A browser setting or
+    extension that hides which page a form came from can cause this. Please
+    allow it for this site, check your entries, re-attach any photos and
+    submit it again.</p>
+  {% else %}
   <p class="error">This form was open too long and has expired. Please check
     your entries, re-attach any photos and submit it again.</p>
+  {% endif %}
   {% endif %}
   {{ field(form.serial_letter, "The letter before the number, e.g. the D in D-240399. Leave blank if there is none.", size=2, maxlength=1) }}
   {{ field(form.serial_first3, "e.g. 240 for D-240399.", size=4, maxlength=3, inputmode="numeric") }}

@@ -80,7 +80,10 @@ def create_app(settings: Settings | None = None) -> Flask:
     def _security_headers(response: Response) -> Response:
         response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        # same-origin, not no-referrer: over HTTPS, Flask-WTF refuses a form
+        # POST whose Referer is missing, so the site's own pages must send it.
+        # Other sites still get nothing.
+        response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")
         return response
 

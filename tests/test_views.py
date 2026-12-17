@@ -113,7 +113,7 @@ def test_security_headers(client):
     response = client.get("/")
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
     assert response.headers["X-Content-Type-Options"] == "nosniff"
-    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert response.headers["Referrer-Policy"] == "same-origin"
 
 
 def test_healthz(client):
@@ -512,6 +512,42 @@ def test_expired_form_says_so(app, client):
     assert response.status_code == 400
     assert "open too long and has expired" in body
     assert 'value="240"' in body  # the entries are kept
+
+
+def test_https_registration_without_referer_says_so(app, client):
+    """Over HTTPS a POST with no Referer is refused; the page must say why."""
+    app.config["WTF_CSRF_ENABLED"] = True
+    form = client.get("/register", base_url="https://localhost")
+    token = re.search(
+        r'name="csrf_token" type="hidden" value="([^"]+)"', form.get_data(as_text=True)
+    ).group(1)
+    response = client.post(
+        "/register",
+        base_url="https://localhost",
+        data={"csrf_token": token, "serial_first3": "240"},
+    )
+    body = response.get_data(as_text=True)
+    assert response.status_code == 400
+    assert "could not be accepted" in body
+    assert 'value="240"' in body
+
+
+def test_https_registration_with_same_origin_referer_passes_csrf(app, client):
+    """What the browser sends under same-origin gets past the CSRF check."""
+    app.config["WTF_CSRF_ENABLED"] = True
+    form = client.get("/register", base_url="https://localhost")
+    token = re.search(
+        r'name="csrf_token" type="hidden" value="([^"]+)"', form.get_data(as_text=True)
+    ).group(1)
+    response = client.post(
+        "/register",
+        base_url="https://localhost",
+        headers={"Referer": "https://localhost/register"},
+        data={"csrf_token": token, "serial_first3": "240"},
+    )
+    body = response.get_data(as_text=True)
+    assert "could not be accepted" not in body
+    assert "open too long" not in body
 
 
 def test_csrf_protects_every_post(app, client):

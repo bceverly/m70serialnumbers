@@ -151,6 +151,10 @@ def render_expired_register() -> str:
     """
     form = RegisterForm()
     form.validate()
+    if not form.csrf_token.errors:
+        # The token was fine but the request was refused for another reason
+        # (over HTTPS, a missing or foreign Referer). Say so all the same.
+        form.csrf_token.errors = ["refused"]
     return _render_register(form)
 
 
