@@ -32,7 +32,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 {% extends "base.html" %}
 {% block title %}{{ year or "Unknown year" }} · M70 Serial Numbers{% endblock %}
 {% block content %}
-{% set here = url_for('main.year_unknown') if year is none else url_for('main.year', year=year) %}
 {% if year is none %}
 <h1>Pistols with an unknown year</h1>
 <p>No year was entered, and the date code could not be read or estimated.</p>
@@ -42,8 +41,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <p>{{ page.total }} registered example{{ "" if page.total == 1 else "s" }}.</p>
 {% with pistols = page.items %}{% include "_pistol_table.html" %}{% endwith %}
 <nav class="pager">
-  {% if page.has_previous %}<a href="{{ here }}?page={{ page.number - 1 }}">« Previous</a>{% endif %}
+  {% if page.has_previous %}<a href="{{ url_for('main.year_unknown', page=page.number - 1) if year is none else url_for('main.year', year=year, page=page.number - 1) }}">« Previous</a>{% endif %}
   <span>Page {{ page.number }} of {{ page.pages }}</span>
-  {% if page.has_next %}<a href="{{ here }}?page={{ page.number + 1 }}">Next »</a>{% endif %}
+  {% if page.has_next %}<a href="{{ url_for('main.year_unknown', page=page.number + 1) if year is none else url_for('main.year', year=year, page=page.number + 1) }}">Next »</a>{% endif %}
 </nav>
 {% endblock %}
