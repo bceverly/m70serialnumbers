@@ -35,7 +35,14 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, text
 
-from m70serialnumbers.models import Base, Pistol, date_code_year, decode_date_code
+from m70serialnumbers.models import (
+    Base,
+    Pistol,
+    date_code_year,
+    decode_date_code,
+    nearest_year,
+    single_digit_code,
+)
 from tests.conftest import alembic_config
 
 
@@ -127,6 +134,29 @@ def test_decode_date_code(code, expected):
     assert decode_date_code(code) == expected
     assert Pistol(date_code=code).manufacture_date == expected
     assert date_code_year(code) == (int(expected[-4:]) if expected else None)
+
+
+@pytest.mark.parametrize(
+    "digit, anchor, expected",
+    [
+        (3, 1994, 1993),
+        (1, 1998, 2001),
+        (0, 1995, 2000),
+        (6, 1986, 1986),
+        (9, 1971, 1969 + 10),
+    ],
+)
+def test_nearest_year(digit, anchor, expected):
+    """The year ending in the digit closest to the anchor; ties go later."""
+    assert nearest_year(digit, anchor) == expected
+
+
+def test_single_digit_code():
+    """Only a lone ASCII digit counts."""
+    assert single_digit_code(" 3 ") == 3
+    assert single_digit_code("03") is None
+    assert single_digit_code("a") is None
+    assert single_digit_code(None) is None
 
 
 def test_date_code_year_is_never_in_the_future(monkeypatch):

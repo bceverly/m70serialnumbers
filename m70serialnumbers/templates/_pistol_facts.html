@@ -32,9 +32,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <dl class="facts">
   <dt>Serial</dt><dd class="mono">{{ pistol.masked_serial }}</dd>
   <dt>Digits in serial</dt><dd>{{ pistol.serial_digit_count }}</dd>
-  <dt>Manufacture date</dt><dd>{{ pistol.manufacture_date or "—" }}</dd>
+  {%- set est = estimated.get(pistol.id) %}
+  <dt>Manufacture date</dt><dd>{% if pistol.manufacture_date %}{{ pistol.manufacture_date }}{% elif est %}{{ est }} <small class="est">(est.)</small>{% else %}—{% endif %}</dd>
   <dt>Date code</dt><dd>{{ pistol.date_code or "—" }}</dd>
-  <dt>Year of production</dt><dd>{{ pistol.production_year or "unknown" }}</dd>
+  <dt>Year of production</dt><dd>{% if pistol.production_year or pistol.code_year %}{{ pistol.production_year or pistol.code_year }}{% elif est %}{{ est }} <small class="est">(estimated from the date code and the serials around it)</small>{% else %}unknown{% endif %}</dd>
   <dt>Trigger pull</dt><dd>{{ pistol.trigger_pull or "—" }}</dd>
   {%- for where, what in pistol.markings %}
   <dt>Electro-pencil Markings - {{ where }}</dt><dd class="mono">{{ what or "—" }}</dd>

@@ -105,7 +105,8 @@ def index() -> str:
     return render_template(
         "index.html",
         total=queries.approved_count(session),
-        years=queries.years_with_examples(session),
+        decades=queries.year_grid(session),
+        unknown=queries.unknown_year_count(session),
         search_form=SearchForm(formdata=None),
     )
 
@@ -272,19 +273,41 @@ def search() -> str:
             )
             if value
         }
-    return render_template("search.html", form=form, page=page, term=term, query=query)
+    return render_template(
+        "search.html",
+        form=form,
+        page=page,
+        term=term,
+        query=query,
+        estimated=queries.estimated_years(get_session()) if page else {},
+    )
+
+
+def _year_page(wanted: int | None) -> str:
+    """One page of a year's pistols, or of those with no known year (None)."""
+    page_number = request.args.get("page", 1, type=int) or 1
+    session = get_session()
+    page = queries.pistols_for_year(session, wanted, page_number, settings().page_size)
+    if page.total == 0:
+        abort(404)
+    return render_template(
+        "year.html",
+        year=wanted,
+        page=page,
+        estimated=queries.estimated_years(session),
+    )
 
 
 @bp.get("/year/<int:year>")
 def year(year: int) -> str:  # pylint: disable=redefined-outer-name
     """Every approved pistol from one production year, paged."""
-    page_number = request.args.get("page", 1, type=int) or 1
-    page = queries.pistols_for_year(
-        get_session(), year, page_number, settings().page_size
-    )
-    if page.total == 0:
-        abort(404)
-    return render_template("year.html", year=year, page=page)
+    return _year_page(year)
+
+
+@bp.get("/year/unknown")
+def year_unknown() -> str:
+    """Every approved pistol whose year is neither entered nor estimated."""
+    return _year_page(None)
 
 
 @bp.get("/pistol/<int:pistol_id>")
@@ -293,7 +316,11 @@ def pistol_detail(pistol_id: int) -> str:
     pistol = get_session().get(Pistol, pistol_id)
     if pistol is None or not pistol.approved:
         abort(404)
-    return render_template("pistol.html", pistol=pistol)
+    return render_template(
+        "pistol.html",
+        pistol=pistol,
+        estimated=queries.estimated_years(get_session()),
+    )
 
 
 @bp.get("/photo/<int:pistol_id>/<side>")
@@ -325,7 +352,13 @@ def review(token: str) -> str | Response:
             session.delete(pistol)
             session.commit()
             return render_template("review_deleted.html")
-    return render_template("review.html", pistol=pistol, form=form, token=token)
+    return render_template(
+        "review.html",
+        pistol=pistol,
+        form=form,
+        token=token,
+        estimated=queries.estimated_years(get_session(), include=[pistol.id]),
+    )
 
 
 @bp.get("/review/<token>/photo/<side>")

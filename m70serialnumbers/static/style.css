@@ -75,7 +75,12 @@ figcaption { font-size: 0.8rem; color: var(--muted); }
 }
 .button.danger { background: var(--danger); }
 .total span { font-size: 2.2rem; font-weight: 700; }
-.years { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding: 0; list-style: none; }
+.year-grid-scroll { overflow-x: auto; }
+.year-grid { border-collapse: collapse; margin: 0.5rem 0; }
+.year-grid td { border: 0; padding: 0.35rem 0.6rem; text-align: center; vertical-align: middle; line-height: 1.25; }
+.year-grid td small { color: var(--muted); }
+.year-grid td.none { color: var(--muted); }
+.year-grid td.unknown { padding-top: 0.6rem; }
 .search-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .search-form label { display: flex; flex-direction: column; font-size: 0.85rem; }
 input, textarea {
@@ -84,6 +89,7 @@ input, textarea {
 .register-form { max-width: 640px; }
 .field { display: flex; flex-direction: column; margin-bottom: 1rem; }
 .field small { color: var(--muted); }
+.est { color: var(--muted); font-size: 0.85em; }
 .markings { border: 1px solid var(--line); border-radius: 4px; padding: 0.75rem 1rem 0; margin: 0 0 1rem; }
 .markings legend { font-weight: 600; padding: 0 0.25rem; }
 .markings .hint { color: var(--muted); margin-top: 0; }

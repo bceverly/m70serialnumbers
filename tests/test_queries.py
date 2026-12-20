@@ -99,6 +99,49 @@ def test_counts_and_years(app, add_pistol):
     assert [(y.year, y.count) for y in years] == [(1979, 1), (1980, 2)]
 
 
+def test_estimated_years(app, add_pistol):
+    """One-digit codes take the year nearest the dated serial before them."""
+    add_pistol(serial_letter="C", serial_first3="261", date_code="94")
+    after_94 = add_pistol(serial_letter="G", serial_first3="262", date_code="3")
+    add_pistol(serial_letter="G", serial_first3="300", date_code="98")
+    after_98 = add_pistol(serial_letter="G", serial_first3="310", date_code="1")
+    entered = add_pistol(
+        serial_letter="G", serial_first3="320", date_code="2", production_year=2002
+    )
+    other_length = add_pistol(
+        serial_letter="A", serial_first3="100", serial_digit_count=7, date_code="4"
+    )
+    pending = add_pistol(
+        serial_letter="G", serial_first3="311", date_code="2", approved=False
+    )
+    with session_for(app) as session:
+        estimates = queries.estimated_years(session)
+        with_pending = queries.estimated_years(session, include=[pending.id])
+        years = queries.years_with_examples(session)
+        unknown = queries.unknown_year_count(session)
+        page_1993 = queries.pistols_for_year(session, 1993, 1, 25)
+        page_unknown = queries.pistols_for_year(session, None, 1, 25)
+    assert estimates == {after_94.id: 1993, after_98.id: 2001}
+    assert entered.id not in estimates  # an entered year is never overridden
+    assert other_length.id not in estimates  # no dated 7-digit serial before it
+    assert with_pending[pending.id] == 2002
+    assert (1993, 1) in [(y.year, y.count) for y in years]
+    assert unknown == 1
+    assert ids(page_1993) == [after_94.id]
+    assert ids(page_unknown) == [other_length.id]
+
+
+def test_year_grid(app, add_pistol):
+    """Six decades of ten years, zeros included."""
+    add_pistol(production_year=1986)
+    with session_for(app) as session:
+        grid = queries.year_grid(session)
+    assert [row[0].year for row in grid] == [1970, 1980, 1990, 2000, 2010, 2020]
+    assert all(len(row) == 10 for row in grid)
+    assert grid[1][6].count == 1
+    assert grid[5][9].year == 2029 and grid[5][9].count == 0
+
+
 def test_page_arithmetic():
     """Page counts round up and never drop below one."""
     assert Page([], 1, 0, 25).pages == 1

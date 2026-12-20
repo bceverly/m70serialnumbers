@@ -105,7 +105,53 @@ def test_home_page_empty(client):
     """An empty registry says so."""
     body = client.get("/").get_data(as_text=True)
     assert "<span>0</span> pistols registered" in body
-    assert "No pistols with a known production year yet" in body
+    # Every year of the grid is shown, none of them a link yet.
+    assert "1970" in body and "2029" in body
+    assert "/year/" not in body
+    assert "Unknown year <small>(0)</small>" in body
+
+
+def test_home_page_year_grid(client, add_pistol):
+    """Years 1970-2029, ten to a row; only years with examples are links."""
+    add_pistol(production_year=1988)
+    add_pistol(production_year=None, date_code=None)
+    body = client.get("/").get_data(as_text=True)
+    grid = body[body.index('class="year-grid"') : body.index("</table>")]
+    assert grid.count("<tr>") == 7  # six decades and the unknown row
+    assert '<a href="/year/1988">1988</a>' in grid
+    assert "<br><small>(1)</small>" in grid
+    assert "1989<br><small>(0)</small>" in grid
+    assert '<a href="/year/unknown">Unknown year</a> <small>(1)</small>' in grid
+    assert 'colspan="10"' in grid
+
+
+def test_estimated_year_pages(client, add_pistol):
+    """A one-digit code is listed under its estimated year, marked (est.)."""
+    add_pistol(serial_letter="C", serial_first3="261", date_code="94")
+    guessed = add_pistol(serial_letter="G", serial_first3="262", date_code="3")
+    add_pistol(serial_letter="K", serial_first3="318", date_code="8385")
+    home = client.get("/").get_data(as_text=True)
+    assert '<a href="/year/1993">1993</a>' in home
+    assert '<a href="/year/unknown">Unknown year</a> <small>(1)</small>' in home
+
+    year_page = client.get("/year/1993").get_data(as_text=True)
+    assert "G-262xxx" in year_page
+    assert '1993 <small class="est">(est.)</small>' in year_page
+
+    unknown = client.get("/year/unknown").get_data(as_text=True)
+    assert "Pistols with an unknown year" in unknown
+    assert "K-318xxx" in unknown
+    assert "G-262xxx" not in unknown
+
+    detail = client.get(f"/pistol/{guessed.id}").get_data(as_text=True)
+    assert '1993 <small class="est">(est.)</small>' in detail
+    assert "estimated from the date code" in detail
+
+
+def test_unknown_year_page_is_404_when_empty(client, add_pistol):
+    """Like a year with no examples, an empty unknown list is not found."""
+    add_pistol(production_year=1988)
+    assert client.get("/year/unknown").status_code == 404
 
 
 def test_security_headers(client):

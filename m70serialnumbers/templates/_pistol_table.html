@@ -49,9 +49,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <tr>
       <td class="mono">{{ p.masked_serial }}</td>
       <td>{{ p.serial_digit_count }}</td>
-      <td>{{ p.manufacture_date or "—" }}</td>
+      {%- set est = estimated.get(p.id) %}
+      <td>{% if p.manufacture_date %}{{ p.manufacture_date }}{% elif est %}{{ est }} <small class="est">(est.)</small>{% else %}—{% endif %}</td>
       <td>{{ p.date_code or "—" }}</td>
-      <td>{% if p.production_year %}<a href="{{ url_for('main.year', year=p.production_year) }}">{{ p.production_year }}</a>{% else %}—{% endif %}</td>
+      {%- set known = p.production_year or p.code_year %}
+      <td>{% if known %}<a href="{{ url_for('main.year', year=known) }}">{{ known }}</a>{% elif est %}<a href="{{ url_for('main.year', year=est) }}">{{ est }}</a> <small class="est">(est.)</small>{% else %}—{% endif %}</td>
       <td>{{ "yes" if p.left_photo or p.right_photo else "no" }}</td>
       <td><a href="{{ url_for('main.pistol_detail', pistol_id=p.id) }}">Details</a></td>
     </tr>

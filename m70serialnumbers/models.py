@@ -86,6 +86,27 @@ def parse_date_code(code: str | None) -> tuple[int | None, int | None] | None:
     return (month, year) if year is not None else None
 
 
+def single_digit_code(code: str | None) -> int | None:
+    """The digit of a one-digit date code ("3"), or None for any other code."""
+    code = (code or "").strip()
+    return int(code) if len(code) == 1 and code.isascii() and code.isdigit() else None
+
+
+def nearest_year(digit: int, anchor: int) -> int | None:
+    """The year ending in digit that is closest to anchor, 1970 to the present.
+
+    A one-digit date code is read against the year of the dated pistol just
+    before it in serial order: "3" after 1994 is 1993, "1" after 1998 is 2001.
+    A tie (5 years either way) goes to the later year.
+    """
+    years = [
+        year
+        for year in range(FIRST_PRODUCTION_YEAR, date.today().year + 1)
+        if year % 10 == digit
+    ]
+    return min(years, key=lambda year: (abs(year - anchor), -year), default=None)
+
+
 def date_code_year(code: str | None) -> int | None:
     """The production year a date code stands for, or None."""
     parsed = parse_date_code(code)
@@ -143,6 +164,11 @@ class Pistol(Base):
         hidden = "x" * max(self.serial_digit_count - 3, 0)
         prefix = f"{self.serial_letter}-" if self.serial_letter else ""
         return f"{prefix}{self.serial_first3}{hidden}"
+
+    @property
+    def code_year(self) -> int | None:
+        """The year the date code stands for, if it can be read."""
+        return date_code_year(self.date_code)
 
     @property
     def manufacture_date(self) -> str | None:

@@ -31,12 +31,14 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import case, func, select, tuple_
+from sqlalchemy import and_, case, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
-from .models import Pistol
+from .models import Pistol, date_code_year, nearest_year, single_digit_code
 
 # Digit count assumed for a search that leaves it blank (the common case).
 DEFAULT_DIGIT_COUNT = 6
@@ -94,20 +96,119 @@ def approved_count(session: Session) -> int:
     )
 
 
-def years_with_examples(session: Session) -> list[YearCount]:
-    """Production years that have at least one approved example."""
+def _years_without_entry(
+    session: Session, include: Iterable[int] = ()
+) -> tuple[dict[int, int], dict[int, int]]:
+    """Years for pistols with no year entered: (read from the code, estimated).
+
+    Worked out each time, never stored. Walking the approved pistols in
+    listing order, a readable date code gives its year; a one-digit code is
+    read as the year nearest to the last readable code before it among
+    serials with as many digits (see nearest_year). include adds pistols
+    that are not approved yet (the review page).
+    """
     rows = session.execute(
-        select(Pistol.production_year, func.count(Pistol.id))
-        .where(Pistol.approved.is_(True), Pistol.production_year.is_not(None))
-        .group_by(Pistol.production_year)
-        .order_by(Pistol.production_year)
+        select(
+            Pistol.id,
+            Pistol.serial_digit_count,
+            Pistol.date_code,
+            Pistol.production_year,
+        )
+        .where(or_(Pistol.approved.is_(True), Pistol.id.in_(list(include))))
+        .order_by(*_SERIAL_KEY, Pistol.id)
     )
-    return [YearCount(year, count) for year, count in rows]
+    anchors: dict[int, int] = {}
+    decoded: dict[int, int] = {}
+    estimates: dict[int, int] = {}
+    for pistol_id, digits, code, entered_year in rows:
+        year = date_code_year(code)
+        if year is not None:
+            anchors[digits] = year
+            if entered_year is None:
+                decoded[pistol_id] = year
+            continue
+        digit = single_digit_code(code)
+        if digit is None or entered_year is not None or digits not in anchors:
+            continue
+        estimate = nearest_year(digit, anchors[digits])
+        if estimate is not None:
+            estimates[pistol_id] = estimate
+    return decoded, estimates
 
 
-def pistols_for_year(session: Session, year: int, page: int, size: int) -> Page:
-    """Approved pistols made in a year, one page at a time."""
-    condition = (Pistol.approved.is_(True), Pistol.production_year == year)
+def estimated_years(session: Session, include: Iterable[int] = ()) -> dict[int, int]:
+    """Estimated years for pistols with a one-digit date code, by pistol id."""
+    return _years_without_entry(session, include)[1]
+
+
+def _derived_years(session: Session) -> dict[int, int]:
+    """Every approved pistol with no year entered whose year can be worked out."""
+    decoded, estimates = _years_without_entry(session)
+    return decoded | estimates
+
+
+def years_with_examples(session: Session) -> list[YearCount]:
+    """Production years that have at least one approved example.
+
+    A pistol with no year entered counts under the year its date code gives,
+    or its estimated year.
+    """
+    counts = Counter(
+        session.scalars(
+            select(Pistol.production_year).where(
+                Pistol.approved.is_(True), Pistol.production_year.is_not(None)
+            )
+        )
+    )
+    counts.update(_derived_years(session).values())
+    return [YearCount(year, counts[year]) for year in sorted(counts)]
+
+
+# The home page's year grid: one row per decade, 1970s through 2020s.
+GRID_FIRST_YEAR = 1970
+GRID_LAST_YEAR = 2029
+
+
+def year_grid(session: Session) -> list[list[YearCount]]:
+    """Every year from 1970 through 2029 with its count (0 included), by decade."""
+    counts = {y.year: y.count for y in years_with_examples(session)}
+    return [
+        [YearCount(year, counts.get(year, 0)) for year in range(decade, decade + 10)]
+        for decade in range(GRID_FIRST_YEAR, GRID_LAST_YEAR + 1, 10)
+    ]
+
+
+def _year_condition(session: Session, year: int | None) -> tuple:
+    """Approved pistols of a year, entered or estimated; None: year unknown."""
+    derived = _derived_years(session)
+    if year is None:
+        return (
+            Pistol.approved.is_(True),
+            Pistol.production_year.is_(None),
+            Pistol.id.not_in(list(derived)),
+        )
+    estimated = [pistol_id for pistol_id, guess in derived.items() if guess == year]
+    return (
+        Pistol.approved.is_(True),
+        or_(
+            Pistol.production_year == year,
+            and_(Pistol.production_year.is_(None), Pistol.id.in_(estimated)),
+        ),
+    )
+
+
+def unknown_year_count(session: Session) -> int:
+    """Approved pistols whose year is neither entered nor estimated."""
+    condition = _year_condition(session, None)
+    return session.scalar(select(func.count(Pistol.id)).where(*condition)) or 0
+
+
+def pistols_for_year(session: Session, year: int | None, page: int, size: int) -> Page:
+    """Approved pistols made in a year (entered or estimated), a page at a time.
+
+    With year None, the pistols whose year is not known.
+    """
+    condition = _year_condition(session, year)
     total = session.scalar(select(func.count(Pistol.id)).where(*condition)) or 0
     page = max(page, 1)
     items = session.scalars(

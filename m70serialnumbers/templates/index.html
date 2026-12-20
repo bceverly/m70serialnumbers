@@ -85,16 +85,25 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <section class="stats">
   <h2>The registry</h2>
   <p class="total"><span>{{ total }}</span> pistol{{ "" if total == 1 else "s" }} registered</p>
-  {% if years %}
-  <p>Production years with examples (click a year to see them):</p>
-  <ul class="years">
-    {% for y in years %}
-    <li><a href="{{ url_for('main.year', year=y.year) }}">{{ y.year }}</a> <small>({{ y.count }})</small></li>
+  <p>Production years (click a year to see its examples). Some years are
+    estimated from a one-digit date code and the serials around it.</p>
+  <div class="year-grid-scroll">
+  <table class="year-grid" aria-label="Registered pistols by production year">
+    {% for decade in decades %}
+    <tr>
+      {% for y in decade %}
+      <td{% if not y.count %} class="none"{% endif %}>
+        {%- if y.count %}<a href="{{ url_for('main.year', year=y.year) }}">{{ y.year }}</a>{% else %}{{ y.year }}{% endif -%}
+        <br><small>({{ y.count }})</small></td>
+      {% endfor %}
+    </tr>
     {% endfor %}
-  </ul>
-  {% else %}
-  <p>No pistols with a known production year yet.</p>
-  {% endif %}
+    <tr>
+      <td class="unknown{% if not unknown %} none{% endif %}" colspan="10">
+        {%- if unknown %}<a href="{{ url_for('main.year_unknown') }}">Unknown year</a>{% else %}Unknown year{% endif %} <small>({{ unknown }})</small></td>
+    </tr>
+  </table>
+  </div>
 </section>
 
 <section>
