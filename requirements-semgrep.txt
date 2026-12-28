@@ -28,4 +28,4 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 # semgrep has a large dependency tree of its own, so it lives in .venv-semgrep.
-semgrep==1.189.0
+semgrep==1.190.0
