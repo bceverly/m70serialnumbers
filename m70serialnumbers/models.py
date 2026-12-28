@@ -203,7 +203,12 @@ class Pistol(Base):
 
 
 class CaptchaChallenge(Base):  # pylint: disable=too-few-public-methods
-    """A captcha shown on the registration form; deleted once answered."""
+    """A captcha shown on the registration form.
+
+    A wrong or expired answer deletes it. A right one marks it with a digest of
+    the registration it was used for, so that sending the same form twice (a
+    double click) is recognized instead of being saved or refused again.
+    """
 
     __tablename__ = "captcha_challenges"
 
@@ -212,3 +217,4 @@ class CaptchaChallenge(Base):  # pylint: disable=too-few-public-methods
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, index=True
     )
+    used_for: Mapped[str | None] = mapped_column(String(64))

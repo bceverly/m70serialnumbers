@@ -104,33 +104,38 @@ def _years_without_entry(
     Worked out each time, never stored. Walking the approved pistols in
     listing order, a readable date code gives its year; a one-digit code is
     read as the year nearest to the last readable code before it among
-    serials with as many digits (see nearest_year). include adds pistols
-    that are not approved yet (the review page).
+    serials with the same letter prefix and as many digits (see
+    nearest_year). Each prefix is a numbering series of its own, so a year
+    from one says nothing about another; with no dated serial before it in
+    the series there is no estimate. include adds pistols that are not
+    approved yet (the review page).
     """
     rows = session.execute(
         select(
             Pistol.id,
             Pistol.serial_digit_count,
+            Pistol.serial_letter,
             Pistol.date_code,
             Pistol.production_year,
         )
         .where(or_(Pistol.approved.is_(True), Pistol.id.in_(list(include))))
         .order_by(*_SERIAL_KEY, Pistol.id)
     )
-    anchors: dict[int, int] = {}
+    anchors: dict[tuple[int, str | None], int] = {}
     decoded: dict[int, int] = {}
     estimates: dict[int, int] = {}
-    for pistol_id, digits, code, entered_year in rows:
+    for pistol_id, digits, letter, code, entered_year in rows:
+        series = (digits, letter)
         year = date_code_year(code)
         if year is not None:
-            anchors[digits] = year
+            anchors[series] = year
             if entered_year is None:
                 decoded[pistol_id] = year
             continue
         digit = single_digit_code(code)
-        if digit is None or entered_year is not None or digits not in anchors:
+        if digit is None or entered_year is not None or series not in anchors:
             continue
-        estimate = nearest_year(digit, anchors[digits])
+        estimate = nearest_year(digit, anchors[series])
         if estimate is not None:
             estimates[pistol_id] = estimate
     return decoded, estimates

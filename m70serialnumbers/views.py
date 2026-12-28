@@ -179,16 +179,35 @@ def _save_photos(form: RegisterForm) -> dict[str, str | None] | None:
     return saved
 
 
+def _registration_digest(form: RegisterForm) -> str:
+    """Identifies what was entered, photos included, to spot a repeated form."""
+    digest = hashlib.sha256()
+    for field in form:
+        if field.name in {"csrf_token", "captcha", "captcha_id", "submit"}:
+            continue
+        digest.update(f"\0{field.name}\0".encode("utf-8"))
+        if isinstance(field.data, FileStorage):
+            digest.update((field.data.filename or "").encode("utf-8", "replace"))
+            digest.update(hashlib.file_digest(field.data.stream, "sha256").digest())
+            field.data.stream.seek(0)
+        else:
+            digest.update(repr(field.data).encode("utf-8", "replace"))
+    return digest.hexdigest()
+
+
 @bp.route("/register", methods=["GET", "POST"])
 def register() -> str | Response:
     """Registration form."""
     form = RegisterForm()
     if not form.validate_on_submit():
         return _render_register(form)
-    if form.website.data:
-        # Bots get the same answer as people, so they learn nothing.
+    session = get_session()
+    digest = _registration_digest(form)
+    if form.website.data or captcha.was_used_for(session, form.captcha_id.data, digest):
+        # Bots get the same answer as people, so they learn nothing. A form
+        # sent twice, e.g. by a double click, is already saved.
         return redirect(url_for("main.submitted"))
-    if not captcha.check_answer(get_session(), form.captcha_id.data, form.captcha.data):
+    if not captcha.check_answer(session, form.captcha_id.data, form.captcha.data):
         form.captcha.errors = [
             "That did not match the picture. Please try the new one below."
         ]
@@ -196,6 +215,7 @@ def register() -> str | Response:
 
     saved = _save_photos(form)
     if saved is None:
+        captcha.discard(session, form.captcha_id.data)
         return _render_register(form)
 
     token = secrets.token_urlsafe(32)
@@ -217,7 +237,12 @@ def register() -> str | Response:
         right_photo=saved["right"],
         review_token_hash=hash_token(token),
     )
-    session = get_session()
+    if not captcha.claim(session, form.captcha_id.data, digest):
+        # An identical request, handled at the same moment, got there first.
+        session.rollback()
+        for name in saved.values():
+            delete_photo(settings().upload_path, name)
+        return redirect(url_for("main.submitted"))
     session.add(pistol)
     session.commit()
 

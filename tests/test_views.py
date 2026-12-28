@@ -127,7 +127,7 @@ def test_home_page_year_grid(client, add_pistol):
 
 def test_estimated_year_pages(client, add_pistol):
     """A one-digit code is listed under its estimated year, marked (est.)."""
-    add_pistol(serial_letter="C", serial_first3="261", date_code="94")
+    add_pistol(serial_letter="G", serial_first3="261", date_code="94")
     guessed = add_pistol(serial_letter="G", serial_first3="262", date_code="3")
     add_pistol(serial_letter="K", serial_first3="318", date_code="8385")
     home = client.get("/").get_data(as_text=True)
@@ -467,6 +467,69 @@ MARKINGS = {
     "barrel_marking": "4417",
     "fire_control_marking": "#17",
 }
+
+
+def _photo_registration(app, name="left.jpg", **overrides):
+    """A registration with a photo; the stream is new for every request."""
+    return registration(app, left_photo=(jpeg_bytes(), name), **overrides)
+
+
+def test_double_click_saves_one_registration(app, client, sent):
+    """The same form sent twice is saved and emailed once, and says so twice."""
+    data = _photo_registration(app)
+    for _ in range(2):
+        data["left_photo"] = (jpeg_bytes(), "left.jpg")
+        response = client.post("/register", data=data)
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith("/submitted")
+    assert len(all_pistols(app)) == 1
+    assert len(sent) == 1
+    assert len(list(app.config["M70_SETTINGS"].upload_path.iterdir())) == 1
+
+
+def test_simultaneous_double_click_saves_one_registration(
+    app, client, sent, monkeypatch
+):
+    """Both requests can pass the captcha check; only one may save."""
+    data = _photo_registration(app)
+    real_save = views.save_photo
+    inner = []
+
+    def save_while_the_other_request_finishes(stream, path):
+        if not inner:
+            inner.append(None)
+            again = {**data, "left_photo": (jpeg_bytes(), "left.jpg")}
+            inner[0] = app.test_client().post("/register", data=again)
+        return real_save(stream, path)
+
+    monkeypatch.setattr(views, "save_photo", save_while_the_other_request_finishes)
+    outer = client.post("/register", data=data)
+    assert inner[0].status_code == outer.status_code == 302
+    assert len(all_pistols(app)) == 1
+    assert len(sent) == 1
+    assert len(list(app.config["M70_SETTINGS"].upload_path.iterdir())) == 1
+
+
+def test_used_form_with_other_entries_is_not_taken_for_a_repeat(app, client, sent):
+    """Going back and entering another pistol must not be silently dropped."""
+    data = registration(app)
+    assert client.post("/register", data=data).status_code == 302
+    response = client.post("/register", data={**data, "serial_first3": "250"})
+    assert "did not match the picture" in response.get_data(as_text=True)
+    assert len(all_pistols(app)) == 1
+    assert len(sent) == 1
+
+
+def test_refused_photo_uses_up_the_captcha(app, client):
+    """The next attempt needs the new picture that is shown."""
+    data = registration(app, left_photo=(io.BytesIO(b"no image"), "fake.jpg"))
+    assert "could not be read" in client.post("/register", data=data).get_data(
+        as_text=True
+    )
+    data.pop("left_photo")
+    replay = client.post("/register", data=data).get_data(as_text=True)
+    assert "did not match the picture" in replay
+    assert not all_pistols(app)
 
 
 def test_registration_stores_and_shows_part_markings(app, client, sent):

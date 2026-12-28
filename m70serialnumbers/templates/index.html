@@ -86,7 +86,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   <h2>The registry</h2>
   <p class="total"><span>{{ total }}</span> pistol{{ "" if total == 1 else "s" }} registered</p>
   <p>Production years (click a year to see its examples). Some years are
-    estimated from a one-digit date code and the serials around it.</p>
+    estimated from a one-digit date code and earlier serials with the same
+    prefix.</p>
   <div class="year-grid-scroll">
   <table class="year-grid" aria-label="Registered pistols by production year">
     {% for decade in decades %}

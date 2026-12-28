@@ -123,10 +123,10 @@ def test_missing_answer(app, client):
 
 
 def test_a_challenge_works_only_once(app, client):
-    """Replaying a solved challenge fails."""
+    """Replaying a solved challenge with another registration fails."""
     fields = solved_captcha(app)
     assert client.post("/register", data={**BASE, **fields}).status_code == 302
-    replay = client.post("/register", data={**BASE, **fields})
+    replay = client.post("/register", data={**BASE, **fields, "date_code": "88"})
     assert "did not match the picture" in replay.get_data(as_text=True)
     assert pistols(app) == 1
 
