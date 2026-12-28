@@ -73,7 +73,7 @@ jobs:
           .venv-semgrep/bin/pip install --quiet --upgrade pip
           .venv-semgrep/bin/pip install --quiet -r requirements-semgrep.txt
           . scripts/tool-versions.env
-          curl -sSfL -o /tmp/gitleaks.tar.gz \
+          curl -sSfL --retry 6 --retry-all-errors -o /tmp/gitleaks.tar.gz \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks

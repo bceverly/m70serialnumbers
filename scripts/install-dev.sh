@@ -63,7 +63,7 @@ if gitleaks version 2>/dev/null | grep -q "$GITLEAKS_VERSION"; then
   echo "already installed"
 else
   TMP="$(mktemp -d)"
-  curl -sSfL -o "$TMP/gitleaks.tar.gz" \
+  curl -sSfL --retry 6 --retry-all-errors -o "$TMP/gitleaks.tar.gz" \
     "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
   tar -xzf "$TMP/gitleaks.tar.gz" -C "$TMP" gitleaks
   sudo install -m 0755 "$TMP/gitleaks" /usr/local/bin/gitleaks

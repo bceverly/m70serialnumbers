@@ -39,12 +39,13 @@ ignore:
           PNG or WebP (photos.py), so TIFF input is refused. Remove once fixed.
         expires: 2027-01-31T00:00:00.000Z
         created: 2026-12-11T00:00:00.000Z
-  SNYK-PYTHON-PYYAML-23352466:
+  SNYK-PYTHON-GUNICORN-24789383:
     - '*':
         reason: >-
-          Fix merged upstream but not released. PyYAML only parses the
-          administrator's own settings file here, never user input. Remove once
-          a release ships.
+          No fixed gunicorn release yet. The leak is in dirty arbiter
+          streaming, which only runs when dirty_workers and dirty_apps are
+          set; both are off by default and the service does not set them
+          (deploy/systemd). Remove once fixed.
         expires: 2027-01-31T00:00:00.000Z
-        created: 2026-12-11T00:00:00.000Z
+        created: 2026-12-28T00:00:00.000Z
 patch: {}

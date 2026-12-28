@@ -61,7 +61,7 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 - [~] First release: v1.0.0.1's package build failed (DEBFULLNAME/DEBEMAIL
       were empty); the workflow now reads them from the signing key
 - [ ] A successful PPA build
-- [ ] Revisit the `.snyk` and pip-audit exceptions (Pillow, PyYAML) before 2027-01-31
+- [ ] Revisit the `.snyk` and pip-audit exceptions (Pillow, gunicorn) before 2027-01-31
 
 ## Phase 4: Operations
 
