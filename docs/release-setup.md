@@ -44,6 +44,10 @@ Launchpad emails a confirmation that must be decrypted and followed.
 | `SONAR_TOKEN` | SonarQube Cloud token (below) |
 | `SNYK_TOKEN` | Snyk API token: <https://app.snyk.io/account> |
 
+**Settings → Secrets and variables → Dependabot**: add `SNYK_TOKEN` here as
+well. GitHub does not give Actions secrets to runs started by Dependabot, so
+without it `make security` fails on every Dependabot pull request.
+
 **Settings → Secrets and variables → Actions → Variables**
 
 | Variable | Value |
