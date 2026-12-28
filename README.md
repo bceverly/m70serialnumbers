@@ -41,13 +41,19 @@ Live site: <https://m70serialnumbers.com>
 - **Register a pistol** without an account (with a self-hosted image
   captcha: no third-party service, no JavaScript). Only a *partial* serial is
   kept: the letter prefix (if any), the first three digits and the total
-  number of digits. Optional: the date code from the bottom of the magazine
+  number of digits, plus the caliber (7.65mm or 9mm Kratak). Optional: the date code from the bottom of the magazine
   well, the production year, notes, and photos of the left and right sides.
 - **Review before publishing.** Each registration emails the administrator
   a private link to approve or delete it. Nothing appears until approved.
-- **Date your pistol.** Enter a letter prefix, the first three digits and the
-  digit count to see where that serial falls among the registered examples:
-  it is shown as a red row in the listing, on its page.
+- **Date your pistol.** Enter a letter prefix and the first three digits to
+  get an estimated year, or a range of years where that is all the serial can
+  tell. The model (`dating.py`) is fitted to the dated pistols in the database
+  on every request. The same estimates fill in missing years in the listings,
+  marked "(est.)"; they are never stored.
+- **Search.** See where a partial serial falls among the pistols on record: it
+  is shown as a red row in the listing, on its page.
+- **Information.** What the recorded pistols show about dates, prefixes, date
+  codes and electropencil numbers, with charts drawn from the database.
 - **Where to look.** A labeled photo shows the stamped serial numbers and
   date code, and a labeled drawing of the field-stripped parts shows where
   each electropencil number is (frame, slide, barrel, hammer group). The
@@ -110,7 +116,8 @@ last number of the highest tag (the first release is `v1.0.0.0`). A `v` in
 - **Dependabot** proposes dependency and GitHub Actions updates weekly as
   pull requests for review.
 
-Security exceptions are dated and expire (`.snyk`), so they cannot be
+Security exceptions are dated and expire (`.snyk` for Snyk,
+`PIP_AUDIT_EXCEPTIONS` in `scripts/security.sh` for pip-audit), so they cannot be
 forgotten.
 
 ## Production

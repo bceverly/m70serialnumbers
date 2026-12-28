@@ -40,10 +40,12 @@ from wtforms import (
     Form,
     HiddenField,
     IntegerField,
+    SelectField,
     StringField,
     SubmitField,
     TextAreaField,
 )
+from wtforms.fields.choices import SelectChoice
 from wtforms.validators import (
     DataRequired,
     Length,
@@ -53,7 +55,7 @@ from wtforms.validators import (
     ValidationError,
 )
 
-from .models import FIRST_PRODUCTION_YEAR, NO_DATE_CODE
+from .models import CALIBER_765, CALIBERS, FIRST_PRODUCTION_YEAR, NO_DATE_CODE
 
 IMAGE_TYPES = ["jpg", "jpeg", "png", "webp"]
 LETTER = Regexp(r"^[A-Za-z]$", message="Enter a single letter, or leave it blank.")
@@ -133,6 +135,11 @@ class RegisterForm(FlaskForm):
     serial_digit_count = IntegerField(
         "Total number of digits in the serial number",
         validators=[DataRequired(), NumberRange(min=3, max=10)],
+    )
+    caliber = SelectField(
+        "Caliber",
+        choices=[SelectChoice(value, label) for value, label in CALIBERS],
+        default=CALIBER_765,
     )
     date_code = StringField(
         "Date code (bottom of the magazine well)",

@@ -34,11 +34,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 {% block content %}
 {% if year is none %}
 <h1>Pistols with an unknown year</h1>
-<p>No year was entered, and the date code could not be read or estimated.</p>
+<p>No year was entered, the date code could not be read, and the serial does
+  not point to a single year. Where it narrows the date down, the range is shown.</p>
 {% else %}
 <h1>Pistols made in {{ year }}</h1>
 {% endif %}
-<p>{{ page.total }} registered example{{ "" if page.total == 1 else "s" }}.</p>
+<p>{{ page.total }} example{{ "" if page.total == 1 else "s" }} on record.</p>
 {% with pistols = page.items %}{% include "_pistol_table.html" %}{% endwith %}
 <nav class="pager">
   {% if page.has_previous %}<a href="{{ url_for('main.year_unknown', page=page.number - 1) if year is none else url_for('main.year', year=year, page=page.number - 1) }}">« Previous</a>{% endif %}

@@ -48,6 +48,15 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")  # fmt: skip
 
 
+# Caliber, as stored, and how the registration form lists it. The slide of a
+# .380 ACP pistol reads "9mm(k)"; the k is for kratak, Serbian for short.
+CALIBER_765 = "7.65mm"
+CALIBER_9K = "9mm Kratak"
+CALIBERS = (
+    (CALIBER_765, "7.65mm (.32 ACP)"),
+    (CALIBER_9K, "9mm Kratak (.380 ACP)"),
+)
+
 # The M70 was made from 1970 on; a date code is read as a year in that span.
 FIRST_PRODUCTION_YEAR = 1970
 # What people type for "there is no date code"; stored as no date code.
@@ -55,7 +64,7 @@ NO_DATE_CODE = frozenset({"none", "n/a", "na", "no", "unknown", "-", "--", "—"
 
 
 def _year_from_digits(digits: str) -> int | None:
-    """1970-present from one, two or four year digits, or None."""
+    """1970-present from two year digits, or None."""
     year = int(digits)
     if year < 100:
         year += 1900 if year >= FIRST_PRODUCTION_YEAR - 1900 else 2000
@@ -65,16 +74,20 @@ def _year_from_digits(digits: str) -> int | None:
 def parse_date_code(code: str | None) -> tuple[int | None, int | None] | None:
     """(month or None, year) for a date code, or None if it cannot be read.
 
-    A single digit is not read: it could be the 1970s or the 2000s. Two digits are a year,
-    1970 to the present ("76" is 1976, "05" is 2005). Four digits are MMYY
-    ("1287" is Dec 1987); a separator between them is allowed ("12/87").
-    Four digits that are not MMYY may be a whole year ("1986"). Anything else, or a year outside 1970 to the present, is not read.
+    A single digit is not read. Two digits are a year from 1970 to 1999 ("76"
+    is 1976); lower ones are not read, because codes such as 03 and 17 appear
+    on pistols made in Yugoslavia, decades before 2003 or 2017. Four digits
+    are MMYY ("1287" is Dec 1987); a separator between them is allowed
+    ("12/87"). Four digits that are not MMYY may be a whole year ("1986").
+    Anything else, or a year outside 1970 to the present, is not read.
     """
     code = (code or "").strip()
     match = re.fullmatch(r"(\d{1,2})[ ./-]?(\d{2})|(\d{2})", code, re.ASCII)
     month = year = None
     if match and match[3] is not None:
         year = _year_from_digits(match[3])
+        if year is not None and year >= 2000:
+            year = None
     elif match and (len(match[1]) == 2 or not match[0].isdigit()):  # not 123
         if 1 <= int(match[1]) <= 12:
             month, year = int(match[1]), _year_from_digits(match[2])
@@ -84,27 +97,6 @@ def parse_date_code(code: str | None) -> tuple[int | None, int | None] | None:
             if not FIRST_PRODUCTION_YEAR <= year <= date.today().year:
                 year = None
     return (month, year) if year is not None else None
-
-
-def single_digit_code(code: str | None) -> int | None:
-    """The digit of a one-digit date code ("3"), or None for any other code."""
-    code = (code or "").strip()
-    return int(code) if len(code) == 1 and code.isascii() and code.isdigit() else None
-
-
-def nearest_year(digit: int, anchor: int) -> int | None:
-    """The year ending in digit that is closest to anchor, 1970 to the present.
-
-    A one-digit date code is read against the year of the dated pistol just
-    before it in serial order: "3" after 1994 is 1993, "1" after 1998 is 2001.
-    A tie (5 years either way) goes to the later year.
-    """
-    years = [
-        year
-        for year in range(FIRST_PRODUCTION_YEAR, date.today().year + 1)
-        if year % 10 == digit
-    ]
-    return min(years, key=lambda year: (abs(year - anchor), -year), default=None)
 
 
 def date_code_year(code: str | None) -> int | None:
@@ -139,6 +131,9 @@ class Pistol(Base):
     serial_letter: Mapped[str | None] = mapped_column(String(1), index=True)
     serial_first3: Mapped[str] = mapped_column(String(3), index=True)
     serial_digit_count: Mapped[int] = mapped_column(Integer)
+    caliber: Mapped[str] = mapped_column(
+        String(16), default=CALIBER_765, server_default=CALIBER_765
+    )
     date_code: Mapped[str | None] = mapped_column(String(32))
     production_year: Mapped[int | None] = mapped_column(Integer, index=True)
     notes: Mapped[str | None] = mapped_column(Text)
@@ -164,6 +159,11 @@ class Pistol(Base):
         hidden = "x" * max(self.serial_digit_count - 3, 0)
         prefix = f"{self.serial_letter}-" if self.serial_letter else ""
         return f"{prefix}{self.serial_first3}{hidden}"
+
+    @property
+    def caliber_name(self) -> str:
+        """The caliber for display, e.g. "7.65mm (.32 ACP)"."""
+        return dict(CALIBERS).get(self.caliber, self.caliber)
 
     @property
     def code_year(self) -> int | None:

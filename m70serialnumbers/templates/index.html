@@ -63,6 +63,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       <li>the letter prefix, if the serial has one,</li>
       <li>the first three digits,</li>
       <li>how many digits the full serial number has,</li>
+      <li>the caliber,</li>
       <li>the date code from the bottom of the magazine well, if any,</li>
       <li>the year of production, if you know it,</li>
       <li>electro-pencil numbers on the frame, slide, barrel and fire
@@ -84,10 +85,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 <section class="stats">
   <h2>The registry</h2>
-  <p class="total"><span>{{ total }}</span> pistol{{ "" if total == 1 else "s" }} registered</p>
-  <p>Production years (click a year to see its examples). Some years are
-    estimated from a one-digit date code and earlier serials with the same
-    prefix.</p>
+  <p class="total"><span>{{ total }}</span> pistol{{ "" if total == 1 else "s" }} on record</p>
+  <p>Production years (click a year to see its examples).
+    {% if estimated_count %}{{ estimated_count }} of these pistols {{ "is" if estimated_count == 1 else "are" }} listed under a year
+    <a href="{{ url_for('main.information') }}">estimated from the serial number</a>.{% endif %}</p>
   <div class="year-grid-scroll">
   <table class="year-grid" aria-label="Registered pistols by production year">
     {% for decade in decades %}
@@ -109,7 +110,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 <section>
   <h2>Date your pistol</h2>
-  <p>Enter the start of your serial number to see where it falls among the registered examples.</p>
-  {% with form = search_form %}{% include "_serial_form.html" %}{% endwith %}
+  <p>Enter the start of your serial number to estimate when it was made.</p>
+  {% with form = search_form, action = "main.date_your_pistol", button = "Estimate the date" %}{% include "_serial_form.html" %}{% endwith %}
 </section>
 {% endblock %}

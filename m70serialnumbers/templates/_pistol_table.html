@@ -50,10 +50,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
       <td class="mono">{{ p.masked_serial }}</td>
       <td>{{ p.serial_digit_count }}</td>
       {%- set est = estimated.get(p.id) %}
-      <td>{% if p.manufacture_date %}{{ p.manufacture_date }}{% elif est %}{{ est }} <small class="est">(est.)</small>{% else %}—{% endif %}</td>
+      <td>{% if p.manufacture_date %}{{ p.manufacture_date }}{% elif est %}{{ est.text }} <small class="est">(est.)</small>{% else %}—{% endif %}</td>
       <td>{{ p.date_code or "—" }}</td>
       {%- set known = p.production_year or p.code_year %}
-      <td>{% if known %}<a href="{{ url_for('main.year', year=known) }}">{{ known }}</a>{% elif est %}<a href="{{ url_for('main.year', year=est) }}">{{ est }}</a> <small class="est">(est.)</small>{% else %}—{% endif %}</td>
+      <td>{% if known %}<a href="{{ url_for('main.year', year=known) }}">{{ known }}</a>{% elif est %}{% if est.year %}<a href="{{ url_for('main.year', year=est.year) }}">{{ est.year }}</a>{% else %}{{ est.text }}{% endif %} <small class="est">(est.)</small>{% else %}—{% endif %}</td>
       <td>{{ "yes" if p.left_photo or p.right_photo else "no" }}</td>
       <td><a href="{{ url_for('main.pistol_detail', pistol_id=p.id) }}">Details</a></td>
     </tr>

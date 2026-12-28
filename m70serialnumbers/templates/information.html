@@ -1,0 +1,239 @@
+{#-
+Copyright (c) 2026 Bryan C. Everly
+All rights reserved.
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-#}
+{% extends "base.html" %}
+{% block title %}Information · M70 Serial Numbers{% endblock %}
+{% block content %}
+<h1>What the serial numbers tell us</h1>
+<p class="lede">We have not found factory production records for the M70, so
+  this page works from the pistols themselves: the {{ total }} on record in this
+  database. The charts, tables and counts are redrawn as more are added.</p>
+<ul>
+  <li><strong>No prefix, or a C prefix:</strong> the serial dates the pistol to
+    within about a year.</li>
+  <li><strong>Any other letter:</strong> the serial shows the order they were
+    made in, but so far only a broad range of years.</li>
+  <li><strong>Electropencil numbers</strong> look like a running count kept
+    for each letter.</li>
+</ul>
+<p><a class="button" href="{{ url_for('main.date_your_pistol') }}">Date your pistol</a></p>
+
+<h2>Dates in the main series</h2>
+<p>Early pistols have no letter. At about 52,000, around 1974, the C prefix
+  appears and the count carries on. Date codes rise steadily with the serial
+  from the start of the series to the end.</p>
+{% if date_chart %}
+<figure class="chart">
+  <div class="diagram-scroll">
+  <svg viewBox="0 0 {{ date_chart.width }} {{ date_chart.height }}" role="img" aria-labelledby="dates-title">
+    <title id="dates-title">Manufacture date against serial number for dated pistols with no prefix or a C prefix</title>
+    {% for tick in date_chart.y_ticks %}
+    <line class="gridline" x1="{{ date_chart.left }}" x2="{{ date_chart.right }}" y1="{{ tick.at }}" y2="{{ tick.at }}"/>
+    <text class="tick" x="{{ date_chart.left - 10 }}" y="{{ tick.at + 5 }}" text-anchor="end">{{ tick.label }}</text>
+    {% endfor %}
+    {% for tick in date_chart.x_ticks %}
+    <text class="tick" x="{{ tick.at }}" y="{{ date_chart.bottom + 24 }}" text-anchor="middle">{{ tick.label }}</text>
+    {% endfor %}
+    <text class="tick" x="{{ (date_chart.left + date_chart.right) / 2 }}" y="{{ date_chart.bottom + 48 }}" text-anchor="middle">Serial number</text>
+    <polyline class="fit" points="{{ date_chart.line }}"/>
+    {% for mark in date_chart.marks %}
+    <g><title>{{ mark.label }}</title>
+      <circle class="hit" cx="{{ mark.x }}" cy="{{ mark.y }}" r="14"/>
+      <circle class="{{ 'odd' if mark.odd else 'dated' }}" cx="{{ mark.x }}" cy="{{ mark.y }}" r="5.5"/></g>
+    {% endfor %}
+  </svg>
+  </div>
+  <figcaption>Each dot is a pistol with a date code we can read. The line is
+    what the estimates follow.{% if model.outliers %} A hollow dot disagrees
+    with its neighbors by more than two years and is left out of the line.{% endif %}</figcaption>
+</figure>
+{% endif %}
+{% if accuracy.tested %}
+<p><strong>How good is it?</strong> We hid each dated pistol in turn and
+  estimated it from the others. {{ accuracy.within_a_year }} of
+  {{ accuracy.tested }} came within a year, {{ accuracy.same_year }} landed on
+  the right calendar year, and the typical miss was about
+  {{ accuracy.typical_months }} months. That is good enough to give a year, but
+  not a month.{% if model.outliers %} The hollow dots were not part of this
+  test, so expect an occasional pistol that does not fit.{% endif %}</p>
+{% endif %}
+{% if years %}
+<h3>Estimated year by serial</h3>
+<div class="year-spans">
+<table class="grid">
+  <thead><tr><th>Year</th><th>Serials, no prefix or C</th></tr></thead>
+  <tbody>
+    {% for year, first, last in years %}
+    <tr><td>{{ year }}</td><td class="mono">{{ first }},xxx{% if last != first %} to {{ last }},xxx{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="est">Allow a year either way. The dividing lines between years are
+  worked out from the nearest dated pistols, so they are approximate.</p>
+{% endif %}
+
+<h2>What the prefix letters mean</h2>
+<p>C runs from about 52,000 up past 260,000. The other letters are different.
+  They start a little above 200,000, and so far each letter picks up where the
+  one before it stopped, while C runs straight through the same numbers. A C
+  pistol and a B pistol can have the same digits.</p>
+{% if prefix_chart %}
+<figure class="chart">
+  <div class="diagram-scroll">
+  <svg viewBox="0 0 {{ prefix_chart.width }} {{ prefix_chart.height }}" role="img" aria-labelledby="prefix-title">
+    <title id="prefix-title">Serial numbers on record for each letter prefix</title>
+    {% for tick in prefix_chart.x_ticks %}
+    <line class="gridline" x1="{{ tick.at }}" x2="{{ tick.at }}" y1="{{ prefix_chart.top }}" y2="{{ prefix_chart.bottom }}"/>
+    <text class="tick" x="{{ tick.at }}" y="{{ prefix_chart.bottom + 24 }}" text-anchor="middle">{{ tick.label }}</text>
+    {% endfor %}
+    {% for row in prefix_chart.rows %}
+    <text class="row-label" x="0" y="{{ row.y + 6 }}">{{ row.label }}</text>
+    <text class="tick" x="{{ prefix_chart.left - 16 }}" y="{{ row.y + 5 }}" text-anchor="end">{{ row.count }}</text>
+    {% if row.start is not none %}<line class="span" x1="{{ row.start }}" x2="{{ row.end }}" y1="{{ row.y }}" y2="{{ row.y }}"/>{% endif %}
+    {% for mark in row.marks %}
+    <g><title>{{ mark.label }}</title>
+      <rect class="hit" x="{{ mark.x - 6 }}" y="{{ row.y - 14 }}" width="12" height="28"/>
+      {% if mark.odd %}<circle class="odd" cx="{{ mark.x }}" cy="{{ row.y }}" r="5"/>
+      {% else %}<rect class="dated" x="{{ mark.x - 1.5 }}" y="{{ row.y - 8 }}" width="3" height="16"/>{% endif %}</g>
+    {% endfor %}
+    {% endfor %}
+  </svg>
+  </div>
+  <figcaption>Each mark is a pistol on record, with the number of pistols beside
+    each prefix. A hollow dot is a 9mm pistol, or a serial we cannot
+    place in either series yet.</figcaption>
+</figure>
+{% endif %}
+<p><strong>Our best explanation</strong> is that C marks the commercial line and
+  the other letters mark government or military orders. Almost every C pistol
+  whose chamber we have seen in a photo has a crest stamped on it, and the A, B,
+  E, G and I pistols do not. This is an inference. We have not seen a factory
+  document that says so.</p>
+<figure class="diagram crest">
+  <div class="crest-pair">
+  <svg viewBox="0 0 720 552" role="img" aria-labelledby="crest-photo-title">
+    <title id="crest-photo-title">Close-up photo of the crest stamped on the chamber of a C pistol, circled</title>
+    <image href="{{ url_for('static', filename='crest-stamp.jpg') }}" width="720" height="552"/>
+    <ellipse class="crest-ring" cx="238" cy="196" rx="205" ry="148"/>
+    <path class="leader stamp" d="M290 340L330 450"/>
+    <text class="callout stamp" x="335" y="488"><tspan class="kind">Crest</tspan></text>
+  </svg>
+  <svg viewBox="0 0 1000 767" role="img" aria-labelledby="crest-title crest-desc">
+    <title id="crest-title">Where the crest is</title>
+    <desc id="crest-desc">The right side of the slide. The crest is stamped on the
+      chamber, at the front end of the ejection port, ahead of the serial
+      number and lying on its side. An enlarged drawing shows it upright: an
+      oval holding two curved branches joined by a band, with a flame-like
+      shape in the middle.</desc>
+    <defs>
+      <g id="crest-mark">
+        <ellipse rx="64" ry="104"/>
+        <path d="M-10 -84C-40 -66 -52 -30 -46 6L-20 16M10 -84C40 -66 52 -30 46 6L20 16"/>
+        <path d="M-46 22C-44 52 -30 76 -8 90M46 22C44 52 30 76 8 90"/>
+        <path d="M0 -60C-22 -28 -20 6 -11 34H11C20 6 22 -28 0 -60Z"/>
+        <path d="M-20 48H20M-13 60C-7 72 7 72 13 60"/>
+      </g>
+    </defs>
+    <path class="part" d="M0 90H1000V400H0Z"/>
+    <path class="detail" d="M0 165H150M790 165H1000"/>
+    <path class="part-recess" d="M150 90H730Q800 95 800 175Q795 300 690 300H150Z"/>
+    <path class="part" d="M150 135H720Q772 145 772 195Q765 300 690 300H150Z"/>
+    <text class="stamped" x="185" y="235">SERIAL NUMBER</text>
+    <text class="stamped small" x="835" y="350">MADE IN</text>
+    <use class="crest-lines" href="#crest-mark" transform="translate(650 220) rotate(90) scale(0.55)"/>
+    <ellipse class="crest-ring" cx="650" cy="220" rx="80" ry="58"/>
+    <text class="callout" x="20" y="60">Rear</text>
+    <text class="callout" x="980" y="60" text-anchor="end">Muzzle →</text>
+    <path class="leader stamp" d="M650 278V480"/>
+    <circle class="inset" cx="650" cy="615" r="135"/>
+    <use class="crest-lines" href="#crest-mark" transform="translate(650 615)"/>
+    <text class="callout stamp">
+      <tspan class="kind" x="20" y="500">Crest</tspan>
+      <tspan x="20" y="545">on the chamber, at the</tspan>
+      <tspan x="20" y="585">front of the ejection port</tspan>
+    </text>
+    <text class="callout"><tspan x="20" y="655">Shown larger and</tspan><tspan x="20" y="695">turned upright</tspan></text>
+  </svg>
+  </div>
+  <figcaption>The crest on a C pistol. The drawing is simplified: the fine detail
+    is hard to read and varies from stamp to stamp. If you can take a sharp
+    close-up of yours, please <a href="{{ url_for('main.register') }}">add it</a>.</figcaption>
+</figure>
+<p><strong>Why C?</strong> It may stand for <em lang="sr-Latn">civilni</em>,
+  Serbian for "civilian". The other letters seem to skip it, going from A and B
+  to D, as if C had been set aside. This is a guess, and C may just be a letter
+  the factory picked. It also does not mean that every C pistol was privately
+  owned: some appear to have been in state hands.</p>
+<p><strong>Dates for the other letters</strong> are still thin. The first A
+  pistols are stamped mid-1974. After that, most have a single digit or nothing
+  in the magazine well, and we do not know what the single digit means. K and L
+  may be from about 1983 to 1985. Until more turn up, we give most of these
+  pistols a range of 1974 to 1985 and treat it as tentative.</p>
+<p><strong>9mm pistols</strong> (9mm Kratak, or .380 ACP) seem to have a
+  separate count. The few we know of have very low C serials that do not fit
+  the dates above, so low C numbers get no estimate here.</p>
+
+<h2>Date codes</h2>
+<ul class="where-list">
+  <li><strong>Four digits</strong> are the month and year: 1286 is December 1986.</li>
+  <li><strong>Two digits</strong> are the year on later C pistols: 92 is 1992.</li>
+  <li><strong>Two digits on other letters</strong>, such as 03 or 17, are
+    probably not years. Those pistols look decades older than 2003 or 2017.</li>
+  <li><strong>One digit</strong> is unexplained, so we do not read it as a year.</li>
+</ul>
+
+<h2>Electropencil numbers</h2>
+<p>On the pistols with a letter other than C, subtract the electropencil number
+  from the serial and pistols with the same letter often give nearly the same
+  answer: about 200,000 for most A pistols and about 258,000 for G. So the number
+  looks like a count that started near the beginning of each letter and ran
+  alongside the serial. On C pistols we see no such link. It can help put
+  pistols in order, but it does not give a date.</p>
+{% if pencil %}
+<table class="grid">
+  <thead><tr><th>Serial</th><th>Electropencil number</th><th>Serial minus number</th></tr></thead>
+  <tbody>
+    {% for row in pencil %}
+    <tr><td class="mono"><a href="{{ url_for('main.pistol_detail', pistol_id=row.pistol.id) }}">{{ row.pistol.masked_serial }}</a></td>
+      <td>{{ row.number }}</td><td>about {{ "{:,}".format(row.difference) }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="est">Serials are only recorded to the thousand, so differences are
+  rounded. Where the parts of a pistol disagree, the most common number is used.</p>
+{% endif %}
+
+<h2>How you can help</h2>
+<p>The most useful pistols to <a href="{{ url_for('main.register') }}">register</a>
+  are those with a letter other than C and a four-digit date code, and any 9mm
+  pistol. One clear date code on a B, D, E, G, I, J, K, L or S would narrow down
+  that whole group.</p>
+{% endblock %}

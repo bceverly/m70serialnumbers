@@ -35,16 +35,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <h1>Where does my serial fall?</h1>
 <p>Enter the letter prefix (if any), the first three digits and the total
   number of digits of a serial number (6 is assumed if you leave it blank).
-  Your serial is shown in red among the registered examples, in the same
+  Your serial is shown in red among the examples on record, in the same
   order as the year pages: fewer digits first, then serials with no prefix,
   then by prefix from A to Z, then by the digits.</p>
-{% include "_serial_form.html" %}
+{% with action = "main.search", button = "Find closest" %}{% include "_serial_form.html" %}{% endwith %}
 {% for name, errors in form.errors.items() %}
   {% for e in errors %}<p class="error">{{ form[name].label.text }}: {{ e }}</p>{% endfor %}
 {% endfor %}
 {% if page is not none %}
   {% set registered = page.total - 1 %}
-  <p>{{ registered }} registered example{{ "" if registered == 1 else "s" }}.
+  <p>{{ registered }} example{{ "" if registered == 1 else "s" }} on record.
     {% if not registered %}No approved registrations yet.{% endif %}</p>
   {% with pistols = page.items %}{% include "_pistol_table.html" %}{% endwith %}
   {% if page.pages > 1 %}

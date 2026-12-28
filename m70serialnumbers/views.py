@@ -53,8 +53,9 @@ from sqlalchemy import select, text
 from werkzeug.datastructures import FileStorage
 from werkzeug.wrappers import Response
 
-from . import captcha, queries
+from . import captcha, charts, queries
 from .config import Settings
+from .dating import likely_digit_count
 from .db import get_session
 from .forms import RegisterForm, ReviewForm, SearchForm
 from .mailer import send_review_email
@@ -107,6 +108,7 @@ def index() -> str:
         total=queries.approved_count(session),
         decades=queries.year_grid(session),
         unknown=queries.unknown_year_count(session),
+        estimated_count=queries.estimated_count(session),
         search_form=SearchForm(formdata=None),
     )
 
@@ -115,6 +117,47 @@ def index() -> str:
 def where_to_look() -> str:
     """Where the serial, date code and electropencil numbers are on the pistol."""
     return render_template("where_to_look.html")
+
+
+@bp.get("/information")
+def information() -> str:
+    """What the recorded pistols show about dates, prefixes and markings."""
+    session = get_session()
+    model = queries.dating_model(session)
+    pistols = queries.approved_pistols(session)
+    return render_template(
+        "information.html",
+        total=len(pistols),
+        model=model,
+        accuracy=model.accuracy(),
+        years=model.year_table(),
+        date_chart=charts.date_chart(model),
+        prefix_chart=charts.prefix_chart(pistols),
+        pencil=queries.pencil_rows(session),
+    )
+
+
+@bp.get("/date")
+def date_your_pistol() -> str:
+    """Estimate when a pistol was made from the start of its serial."""
+    form = SearchForm(request.args)
+    term = estimate = None
+    if request.args and form.validate():
+        term = queries.SearchTerm(
+            form.letter.data or None,
+            form.first3.data,
+            form.digit_count.data or likely_digit_count(form.first3.data),
+        )
+        estimate = queries.dating_model(get_session()).estimate(
+            term.letter, term.first3, term.digit_count
+        )
+    return render_template(
+        "date.html",
+        form=form,
+        term=term,
+        estimate=estimate,
+        digits_assumed=form.digit_count.data is None,
+    )
 
 
 @bp.get("/favicon.ico")
@@ -223,6 +266,7 @@ def register() -> str | Response:
         serial_letter=form.serial_letter.data or None,
         serial_first3=form.serial_first3.data,
         serial_digit_count=form.serial_digit_count.data,
+        caliber=form.caliber.data,
         date_code=form.date_code.data or None,
         # Left blank, the year comes from the date code when that can be read.
         production_year=form.production_year.data
@@ -331,7 +375,7 @@ def year(year: int) -> str:  # pylint: disable=redefined-outer-name
 
 @bp.get("/year/unknown")
 def year_unknown() -> str:
-    """Every approved pistol whose year is neither entered nor estimated."""
+    """Every approved pistol that cannot be put under a single year."""
     return _year_page(None)
 
 

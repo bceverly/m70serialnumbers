@@ -77,7 +77,7 @@ def test_sql_injection_in_search_is_rejected(client, add_pistol):
         "/search", query_string={"letter": "D' OR 1=1--", "first3": "240"}
     )
     assert "single letter" in response.get_data(as_text=True)
-    assert "<span>1</span> pistol registered" in client.get("/").get_data(as_text=True)
+    assert "<span>1</span> pistol on record" in client.get("/").get_data(as_text=True)
 
 
 def test_sql_text_in_notes_is_stored_as_plain_text(app, client):
@@ -86,6 +86,7 @@ def test_sql_text_in_notes_is_stored_as_plain_text(app, client):
     data = {
         "serial_first3": "240",
         "serial_digit_count": "6",
+        "caliber": "7.65mm",
         "notes": attack,
         **solved_captcha(app),
     }
@@ -109,6 +110,7 @@ def test_date_code_character_set(app, client):
     data = {
         "serial_first3": "240",
         "serial_digit_count": "6",
+        "caliber": "7.65mm",
         "date_code": "<b>88</b>",
         **solved_captcha(app),
     }
@@ -122,6 +124,7 @@ def test_hidden_characters_are_stripped_on_registration(app, client):
     data = {
         "serial_first3": "240",
         "serial_digit_count": "6",
+        "caliber": "7.65mm",
         "date_code": " 8\u200b8 ",
         "notes": "ok\x00\u202e",
         **solved_captcha(app),

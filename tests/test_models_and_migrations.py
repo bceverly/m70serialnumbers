@@ -40,8 +40,6 @@ from m70serialnumbers.models import (
     Pistol,
     date_code_year,
     decode_date_code,
-    nearest_year,
-    single_digit_code,
 )
 from tests.conftest import alembic_config
 
@@ -118,7 +116,8 @@ def test_migrations_read_the_settings_file(tmp_path, monkeypatch):
         ("12/87", "Dec 1987"),
         ("12-87", "Dec 1987"),
         ("3", None),  # 1973 or 2003: not guessed
-        ("05", "2005"),
+        ("05", None),  # such codes are on pistols made decades earlier
+        ("0305", "Mar 2005"),
         ("69", None),
         ("1986", "1986"),
         ("1969", None),
@@ -136,29 +135,6 @@ def test_decode_date_code(code, expected):
     assert date_code_year(code) == (int(expected[-4:]) if expected else None)
 
 
-@pytest.mark.parametrize(
-    "digit, anchor, expected",
-    [
-        (3, 1994, 1993),
-        (1, 1998, 2001),
-        (0, 1995, 2000),
-        (6, 1986, 1986),
-        (9, 1971, 1969 + 10),
-    ],
-)
-def test_nearest_year(digit, anchor, expected):
-    """The year ending in the digit closest to the anchor; ties go later."""
-    assert nearest_year(digit, anchor) == expected
-
-
-def test_single_digit_code():
-    """Only a lone ASCII digit counts."""
-    assert single_digit_code(" 3 ") == 3
-    assert single_digit_code("03") is None
-    assert single_digit_code("a") is None
-    assert single_digit_code(None) is None
-
-
 def test_date_code_year_is_never_in_the_future(monkeypatch):
     """A code that would be a future year is not read."""
     import datetime  # pylint: disable=import-outside-toplevel
@@ -173,8 +149,8 @@ def test_date_code_year_is_never_in_the_future(monkeypatch):
             return cls(2026, 12, 17)
 
     monkeypatch.setattr(models, "date", Today)
-    assert date_code_year("26") == 2026
-    assert date_code_year("27") is None
+    assert date_code_year("1226") == 2026
+    assert date_code_year("1227") is None
     assert date_code_year("99") == 1999
     assert date_code_year("7") is None
 
@@ -222,3 +198,37 @@ def test_migration_0005_cleans_date_codes_and_fills_years(tmp_path):
         "135": ("8385", None),
         "246": (None, None),
     }
+
+
+def test_migration_0007_reads_the_caliber_from_the_notes(tmp_path):
+    """Existing pistols are 7.65mm unless the notes say otherwise."""
+    url = f"sqlite:///{tmp_path / 'm.db'}"
+    config = alembic_config(url)
+    command.upgrade(config, "0006")
+    engine = create_engine(url)
+    notes = {
+        "001": None,
+        "002": "7.65mm cal, good finish",
+        "003": "This is the .380 version",
+        "004": "Slide says CAL. 9mm(k)",
+        "005": "Import number 13805",
+    }
+    with engine.begin() as connection:
+        for first3, note in notes.items():
+            connection.execute(
+                text(
+                    "INSERT INTO pistols (serial_first3, serial_digit_count, notes,"
+                    " approved, review_token_hash, created_at)"
+                    " VALUES (:f, 6, :n, 1, :f, '2026-12-28')"
+                ),
+                {"f": first3, "n": note},
+            )
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        found = connection.execute(
+            text("SELECT serial_first3 FROM pistols WHERE caliber = '9mm Kratak'")
+        ).scalars()
+        assert set(found) == {"003", "004"}
+        others = text("SELECT count(*) FROM pistols WHERE caliber = '7.65mm'")
+        assert connection.execute(others).scalar() == 3
+    engine.dispose()

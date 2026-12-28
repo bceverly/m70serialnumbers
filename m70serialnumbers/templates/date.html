@@ -1,0 +1,68 @@
+{#-
+Copyright (c) 2026 Bryan C. Everly
+All rights reserved.
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-#}
+{% extends "base.html" %}
+{% block title %}Date your pistol · M70 Serial Numbers{% endblock %}
+{% block content %}
+<h1>Date your pistol</h1>
+<p>Enter the letter prefix (if any) and the first three digits of the serial
+  number to get an estimate of when the pistol was made. Add the total number
+  of digits if you can. Nothing you enter here is saved. The estimates are for 7.65mm
+  (.32 ACP) pistols; 9mm Kratak (.380 ACP) ones are numbered separately.</p>
+{% with action = "main.date_your_pistol", button = "Estimate the date" %}{% include "_serial_form.html" %}{% endwith %}
+{% for name, errors in form.errors.items() %}
+  {% for e in errors %}<p class="error">{{ form[name].label.text }}: {{ e }}</p>{% endfor %}
+{% endfor %}
+{% if estimate %}
+<section class="estimate">
+  <h2 class="mono">{{ term.masked_serial }}</h2>
+  {% if estimate.earliest is none %}
+  <p class="answer">No estimate</p>
+  {% else %}
+  <p class="answer">{{ estimate.text }} <small>estimated</small></p>
+  {% if estimate.year and estimate.earliest != estimate.latest %}
+  <p>Most likely between {{ estimate.earliest }} and {{ estimate.latest }}.</p>
+  {% endif %}
+  {% endif %}
+  <p>{{ estimate.note }}</p>
+  {% if digits_assumed %}
+  <p class="est">Read as a {{ term.digit_count }}-digit serial. If yours has a
+    different number of digits, enter it above.</p>
+  {% endif %}
+  <p><a href="{{ url_for('main.search', letter=term.letter, first3=term.first3, digit_count=term.digit_count) }}">See where it falls among the pistols on record</a></p>
+</section>
+<p>A date code on the pistol beats any estimate. It is stamped at the
+  <a href="{{ url_for('main.where_to_look') }}">bottom of the magazine well</a>:
+  1286 is December 1986, and 92 is 1992. If yours has one, please
+  <a href="{{ url_for('main.register') }}">register it</a>; every dated pistol
+  makes these estimates better.</p>
+{% endif %}
+<p><a href="{{ url_for('main.information') }}">How the estimate works</a></p>
+{% endblock %}

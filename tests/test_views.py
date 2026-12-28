@@ -47,6 +47,7 @@ def registration(app, **overrides):
         "serial_letter": "d",
         "serial_first3": "240",
         "serial_digit_count": "6",
+        "caliber": "7.65mm",
         "date_code": "88",
         "production_year": "1988",
         "notes": "Blued, wood grips",
@@ -95,7 +96,7 @@ def test_home_page_explains_and_counts(client, add_pistol):
     assert "reviewed before it appears" in body
     assert "m70-pistol.jpg" in body
     assert "CC BY-SA 4.0" in body
-    assert "<span>2</span> pistols registered" in body
+    assert "<span>2</span> pistols on record" in body
     assert "/year/1988" in body
     assert "/year/1990" in body
     assert "/year/1975" not in body
@@ -104,7 +105,7 @@ def test_home_page_explains_and_counts(client, add_pistol):
 def test_home_page_empty(client):
     """An empty registry says so."""
     body = client.get("/").get_data(as_text=True)
-    assert "<span>0</span> pistols registered" in body
+    assert "<span>0</span> pistols on record" in body
     # Every year of the grid is shown, none of them a link yet.
     assert "1970" in body and "2029" in body
     assert "/year/" not in body
@@ -126,26 +127,121 @@ def test_home_page_year_grid(client, add_pistol):
 
 
 def test_estimated_year_pages(client, add_pistol):
-    """A one-digit code is listed under its estimated year, marked (est.)."""
-    add_pistol(serial_letter="G", serial_first3="261", date_code="94")
-    guessed = add_pistol(serial_letter="G", serial_first3="262", date_code="3")
-    add_pistol(serial_letter="K", serial_first3="318", date_code="8385")
+    """Estimates fill in the listings, marked (est.); a range has no year page."""
+    add_pistol(serial_letter="C", serial_first3="150", date_code="0685")
+    add_pistol(serial_letter="C", serial_first3="170", date_code="0687")
+    guessed = add_pistol(serial_letter="C", serial_first3="160")
+    add_pistol(serial_letter="A", serial_first3="206", date_code="0674")
+    add_pistol(serial_letter="K", serial_first3="318", date_code="4")
     home = client.get("/").get_data(as_text=True)
-    assert '<a href="/year/1993">1993</a>' in home
+    assert '<a href="/year/1986">1986</a>' in home
     assert '<a href="/year/unknown">Unknown year</a> <small>(1)</small>' in home
+    assert "1 of these pistols is listed under a year" in home
 
-    year_page = client.get("/year/1993").get_data(as_text=True)
-    assert "G-262xxx" in year_page
-    assert '1993 <small class="est">(est.)</small>' in year_page
+    year_page = client.get("/year/1986").get_data(as_text=True)
+    assert "C-160xxx" in year_page
+    assert '1986 <small class="est">(est.)</small>' in year_page
 
     unknown = client.get("/year/unknown").get_data(as_text=True)
     assert "Pistols with an unknown year" in unknown
     assert "K-318xxx" in unknown
-    assert "G-262xxx" not in unknown
+    assert '1974–1985 <small class="est">(est.)</small>' in unknown
+    assert "C-160xxx" not in unknown
 
     detail = client.get(f"/pistol/{guessed.id}").get_data(as_text=True)
-    assert '1993 <small class="est">(est.)</small>' in detail
-    assert "estimated from the date code" in detail
+    assert '1986 <small class="est">(est.)</small>' in detail
+    assert "estimated from the serial number" in detail
+
+
+@pytest.mark.parametrize(
+    "query, expected",
+    [
+        ("letter=c&first3=160", ["C-160xxx", "1986", "between 1985 and 1987"]),
+        ("letter=C&first3=549", ["C-549xx", "Read as a 5-digit serial"]),
+        ("letter=K&first3=318", ["1974–1985", "tentative"]),
+        ("letter=C&first3=118&digit_count=5", ["No estimate", "9mm"]),
+        ("first3=26", ["exactly three digits"]),
+        ("", ["Estimate the date"]),
+    ],
+)
+def test_date_your_pistol(client, add_pistol, query, expected):
+    """A year, a range, or a reason why not."""
+    add_pistol(serial_letter="C", serial_first3="150", date_code="0685")
+    add_pistol(serial_letter="C", serial_first3="170", date_code="0687")
+    add_pistol(serial_letter="A", serial_first3="206", date_code="0674")
+    body = client.get(f"/date?{query}").get_data(as_text=True)
+    for text in expected:
+        assert text in body
+    assert ("Read as a" in body) == (
+        query.startswith("letter") and "count" not in query
+    )
+
+
+def test_information_page(client, add_pistol):
+    """Charts and tables come from the database, and it renders without any."""
+    empty = client.get("/information").get_data(as_text=True)
+    assert "What the serial numbers tell us" in empty
+    assert "civilni" in empty
+    assert "crest-stamp.jpg" in empty
+    assert "Where the crest is" in empty
+    with client.get("/static/crest-stamp.jpg") as photo:
+        assert photo.status_code == 200
+    assert "gridline" not in empty
+
+    for n in range(6):
+        add_pistol(serial_letter="C", serial_first3=f"1{n}0", date_code=f"06{80 + n}")
+    add_pistol(serial_letter="C", serial_first3="125", date_code="0674")
+    add_pistol(serial_letter="C", serial_first3="118", serial_digit_count=5)
+    add_pistol(serial_letter="A", serial_first3="206", frame_marking="6935")
+    add_pistol(approved=False, serial_letter="Z", serial_first3="300")
+    body = client.get("/information").get_data(as_text=True)
+    assert "the 9 on record" in body
+    assert body.count("<svg") == 4
+    assert 'class="odd"' in body
+    assert "A hollow dot disagrees" in body
+    assert "4 of\n  4 came within a year" in body
+    assert "about 200,000" in body
+    assert "Z-300xxx" not in body
+    assert "style=" not in body
+
+
+def test_caliber_is_chosen_stored_and_shown(app, client, sent):
+    """A dropdown with the two calibers; anything else is refused."""
+    form = client.get("/register").get_data(as_text=True)
+    assert form.count("<option") == 2
+    assert '<option selected value="7.65mm">' in form
+    assert "7.65mm (.32 ACP)" in form
+    assert "9mm Kratak (.380 ACP)" in form
+
+    refused = client.post("/register", data=registration(app, caliber="9mm Para"))
+    assert refused.status_code == 200
+    assert not all_pistols(app)
+
+    client.post("/register", data=registration(app, caliber="9mm Kratak"))
+    (pistol,) = all_pistols(app)
+    assert pistol.caliber == "9mm Kratak"
+    page = client.get(f"/review/{review_token(sent[0][1])}").get_data(as_text=True)
+    assert "9mm Kratak (.380 ACP)" in page
+
+
+def test_nine_mm_pistols_stay_out_of_the_dating(client, add_pistol):
+    """They are not estimated, and their dates do not feed the estimates."""
+    add_pistol(serial_letter="C", serial_first3="150", date_code="0685")
+    add_pistol(serial_letter="C", serial_first3="170", date_code="0687")
+    nine = {"serial_letter": "C", "caliber": "9mm Kratak"}
+    add_pistol(serial_first3="160", date_code="0691", **nine)
+    undated = add_pistol(serial_first3="161", **nine)
+    body = client.get("/date?letter=C&first3=160").get_data(as_text=True)
+    assert "1986" in body
+    detail = client.get(f"/pistol/{undated.id}").get_data(as_text=True)
+    assert "(est.)" not in detail
+
+
+def test_navigation_links(client):
+    """The new pages are in the top menu."""
+    body = client.get("/").get_data(as_text=True)
+    assert '<a href="/date">Date your pistol</a>' in body
+    assert '<a href="/information">Information</a>' in body
 
 
 def test_unknown_year_page_is_404_when_empty(client, add_pistol):
@@ -199,7 +295,7 @@ def test_register_creates_pending_listing_and_emails(app, client, sent):
     assert views.hash_token(review_token(url)) == pistol.review_token_hash
 
     body = client.get("/").get_data(as_text=True)
-    assert "<span>0</span> pistols registered" in body
+    assert "<span>0</span> pistols on record" in body
 
 
 @pytest.mark.parametrize(
@@ -362,7 +458,7 @@ def test_year_listing_is_paged(client, add_pistol):
     add_pistol(serial_first3="400", production_year=1985, approved=False)
 
     first = client.get("/year/1985").get_data(as_text=True)
-    assert "3 registered examples" in first
+    assert "3 examples on record" in first
     assert "D-100xxx" in first
     assert "D-200xxx" in first
     assert "D-300xxx" not in first
@@ -387,7 +483,7 @@ def test_search(client, add_pistol):
     add_pistol(serial_letter="G", serial_first3="100")
     add_pistol(serial_letter="C", serial_first3="900")
     body = client.get("/search?letter=d&first3=245").get_data(as_text=True)
-    assert "2 registered examples" in body
+    assert "2 examples on record" in body
     assert "Page 1 of 2" in body
     assert body.index("C-900xxx") < body.index("D-245xxx")
     assert "G-100xxx" not in body
@@ -445,7 +541,15 @@ def test_not_found_page(client):
 def test_every_page_footer_has_version_copyright_and_license(client, add_pistol):
     """The footer shows the version, the copyright and the license."""
     pistol = add_pistol(production_year=1988)
-    for path in ("/", "/register", "/search", "/year/1988", f"/pistol/{pistol.id}"):
+    for path in (
+        "/",
+        "/register",
+        "/search",
+        "/date",
+        "/information",
+        "/year/1988",
+        f"/pistol/{pistol.id}",
+    ):
         body = client.get(path).get_data(as_text=True)
         assert f"version {__version__}" in body, path
         assert "Copyright © 2026 Bryan C. Everly" in body, path

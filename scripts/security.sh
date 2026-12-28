@@ -104,10 +104,25 @@ fi
 
 # ---------------------------------------------------------------------------
 section "pip-audit"
+# Dated exceptions, "ID expiry". Once the date passes the ID is no longer
+# ignored and the scan fails again. Keep in step with .snyk.
+#
+# CVE-2026-137940 (Pillow): no fixed release yet. The crash needs ImageMath
+# divide/modulo, which this app never calls, and uploads are decoded only as
+# JPEG, PNG or WebP (photos.py), so TIFF input is refused. Remove once fixed.
+PIP_AUDIT_EXCEPTIONS=("CVE-2026-137940 2027-01-31")
+IGNORED=()
+for exception in "${PIP_AUDIT_EXCEPTIONS[@]}"; do
+  read -r id expires <<<"$exception"
+  if [[ "$(date -u +%F)" < "$expires" ]]; then
+    IGNORED+=(--ignore-vuln "$id")
+    printf '  exception until %s: %s\n' "$expires" "$id"
+  fi
+done
 if [ -x "$VENV/bin/pip-audit" ]; then
   if "$VENV/bin/pip-audit" --strict -r requirements.txt -r requirements-dev.txt \
-       --desc on > "$REPORTS/pip-audit.txt" 2>&1; then
-    ok "no known vulnerabilities"
+       ${IGNORED[@]+"${IGNORED[@]}"} --desc on > "$REPORTS/pip-audit.txt" 2>&1; then
+    ok "no known vulnerabilities (other than any exception above)"
   else
     bad pip-audit "vulnerable packages or audit error"
     tail -20 "$REPORTS/pip-audit.txt" | sed 's/^/    /'

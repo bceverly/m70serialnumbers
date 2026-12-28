@@ -57,6 +57,7 @@ def build_review_message(
         "",
         f"Serial:          {pistol.masked_serial} "
         f"({pistol.serial_digit_count} digits)",
+        f"Caliber:         {pistol.caliber_name}",
         f"Date code:       {pistol.date_code or '-'}",
         f"Production year: {pistol.production_year or '-'}",
         f"Trigger pull:    {pistol.trigger_pull or '-'}",

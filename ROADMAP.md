@@ -36,6 +36,8 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
       no third party, no JavaScript); nginx rate limit on captcha images
 - [x] Where-to-look page: labeled photo of the stamped serials and a labeled
       drawing of the stripped parts with each electropencil number (2026-12-16)
+- [x] Date-your-pistol page, estimated years in the listings, and an
+      information page with charts, all worked out from the database (2026-12-28)
 - [x] Debian package runs the database migrations on every install and upgrade
       (installer test proves an upgrade brings an older schema forward)
 
@@ -59,7 +61,7 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 - [~] First release: v1.0.0.1's package build failed (DEBFULLNAME/DEBEMAIL
       were empty); the workflow now reads them from the signing key
 - [ ] A successful PPA build
-- [ ] Revisit the `.snyk` exceptions (Pillow, PyYAML) before 2027-01-31
+- [ ] Revisit the `.snyk` and pip-audit exceptions (Pillow, PyYAML) before 2027-01-31
 
 ## Phase 4: Operations
 
@@ -69,6 +71,5 @@ Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 
 ## Ideas
 
-- Estimated production year from the closest dated examples
 - CSV export of approved data for researchers
 - Admin page listing pending registrations (in addition to the email links)

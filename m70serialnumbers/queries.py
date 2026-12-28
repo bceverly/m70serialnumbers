@@ -31,6 +31,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -38,7 +39,13 @@ from dataclasses import dataclass
 from sqlalchemy import and_, case, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
-from .models import Pistol, date_code_year, nearest_year, single_digit_code
+from .dating import (
+    DatingModel,
+    Estimate,
+    in_lettered_series,
+    serial_position,
+)
+from .models import CALIBER_765, Pistol, date_code_year
 
 # Digit count assumed for a search that leaves it blank (the common case).
 DEFAULT_DIGIT_COUNT = 6
@@ -96,67 +103,92 @@ def approved_count(session: Session) -> int:
     )
 
 
+def approved_pistols(session: Session) -> list[Pistol]:
+    """Every approved pistol, in listing order."""
+    return list(
+        session.scalars(
+            select(Pistol)
+            .where(Pistol.approved.is_(True))
+            .order_by(*_SERIAL_KEY, Pistol.id)
+        )
+    )
+
+
+def dating_model(session: Session) -> DatingModel:
+    """The dating model, fitted to the approved pistols as they are now."""
+    return DatingModel(
+        (
+            p.masked_serial,
+            p.serial_letter,
+            p.serial_first3,
+            p.serial_digit_count,
+            p.date_code,
+        )
+        for p in approved_pistols(session)
+        if p.caliber == CALIBER_765
+    )
+
+
 def _years_without_entry(
     session: Session, include: Iterable[int] = ()
-) -> tuple[dict[int, int], dict[int, int]]:
-    """Years for pistols with no year entered: (read from the code, estimated).
+) -> tuple[dict[int, int], dict[int, Estimate]]:
+    """For pistols with no year entered: (read from the code, estimated).
 
-    Worked out each time, never stored. Walking the approved pistols in
-    listing order, a readable date code gives its year; a one-digit code is
-    read as the year nearest to the last readable code before it among
-    serials with the same letter prefix and as many digits (see
-    nearest_year). Each prefix is a numbering series of its own, so a year
-    from one says nothing about another; with no dated serial before it in
-    the series there is no estimate. include adds pistols that are not
-    approved yet (the review page).
+    Worked out each time, never stored: a readable date code gives its year,
+    and otherwise the dating model gives a year or a range of years. include
+    adds pistols that are not approved yet (the review page); they are
+    estimated, but the model is not fitted to them.
     """
-    rows = session.execute(
-        select(
-            Pistol.id,
-            Pistol.serial_digit_count,
-            Pistol.serial_letter,
-            Pistol.date_code,
-            Pistol.production_year,
+    pistols = session.scalars(
+        select(Pistol).where(
+            Pistol.production_year.is_(None),
+            or_(Pistol.approved.is_(True), Pistol.id.in_(list(include))),
         )
-        .where(or_(Pistol.approved.is_(True), Pistol.id.in_(list(include))))
-        .order_by(*_SERIAL_KEY, Pistol.id)
     )
-    anchors: dict[tuple[int, str | None], int] = {}
+    model = dating_model(session)
     decoded: dict[int, int] = {}
-    estimates: dict[int, int] = {}
-    for pistol_id, digits, letter, code, entered_year in rows:
-        series = (digits, letter)
-        year = date_code_year(code)
+    estimates: dict[int, Estimate] = {}
+    for pistol in pistols:
+        year = date_code_year(pistol.date_code)
         if year is not None:
-            anchors[series] = year
-            if entered_year is None:
-                decoded[pistol_id] = year
+            decoded[pistol.id] = year
             continue
-        digit = single_digit_code(code)
-        if digit is None or entered_year is not None or series not in anchors:
-            continue
-        estimate = nearest_year(digit, anchors[series])
-        if estimate is not None:
-            estimates[pistol_id] = estimate
+        estimate = model.estimate(
+            pistol.serial_letter,
+            pistol.serial_first3,
+            pistol.serial_digit_count,
+            pistol.caliber,
+        )
+        if estimate.earliest is not None:
+            estimates[pistol.id] = estimate
     return decoded, estimates
 
 
-def estimated_years(session: Session, include: Iterable[int] = ()) -> dict[int, int]:
-    """Estimated years for pistols with a one-digit date code, by pistol id."""
+def estimated_years(
+    session: Session, include: Iterable[int] = ()
+) -> dict[int, Estimate]:
+    """Estimates for pistols whose date is not known, by pistol id."""
     return _years_without_entry(session, include)[1]
 
 
 def _derived_years(session: Session) -> dict[int, int]:
     """Every approved pistol with no year entered whose year can be worked out."""
     decoded, estimates = _years_without_entry(session)
-    return decoded | estimates
+    single = {i: e.year for i, e in estimates.items() if e.year is not None}
+    return decoded | single
+
+
+def estimated_count(session: Session) -> int:
+    """How many approved pistols are listed under an estimated year."""
+    estimates = estimated_years(session).values()
+    return sum(estimate.year is not None for estimate in estimates)
 
 
 def years_with_examples(session: Session) -> list[YearCount]:
     """Production years that have at least one approved example.
 
     A pistol with no year entered counts under the year its date code gives,
-    or its estimated year.
+    or its estimated year. One with only a range of years is not counted.
     """
     counts = Counter(
         session.scalars(
@@ -203,7 +235,7 @@ def _year_condition(session: Session, year: int | None) -> tuple:
 
 
 def unknown_year_count(session: Session) -> int:
-    """Approved pistols whose year is neither entered nor estimated."""
+    """Approved pistols that cannot be put under a single year."""
     condition = _year_condition(session, None)
     return session.scalar(select(func.count(Pistol.id)).where(*condition)) or 0
 
@@ -292,3 +324,39 @@ def search_page(
     if term_here:
         items.insert(position - start, None)
     return Page(items, number, total, size)
+
+
+@dataclass(frozen=True)
+class PencilRow:
+    """A lettered pistol's electropencil number set against its serial."""
+
+    pistol: Pistol
+    number: int
+
+    @property
+    def difference(self) -> int:
+        """Serial minus number, to the nearest thousand."""
+        position = serial_position(
+            self.pistol.serial_first3, self.pistol.serial_digit_count
+        )
+        return round((position - self.number) / 1000) * 1000
+
+
+def pencil_rows(session: Session) -> list[PencilRow]:
+    """Electropencil numbers in the lettered series, in listing order.
+
+    Where the parts disagree, the number found on the most parts is used.
+    """
+    rows = []
+    for pistol in approved_pistols(session):
+        position = serial_position(pistol.serial_first3, pistol.serial_digit_count)
+        if not in_lettered_series(pistol.serial_letter, position):
+            continue
+        numbers = Counter(
+            int(match[1])
+            for _, marking in pistol.markings
+            if (match := re.fullmatch(r"[A-Za-z]?(\d{3,5})", marking or "", re.ASCII))
+        )
+        if numbers:
+            rows.append(PencilRow(pistol, numbers.most_common(1)[0][0]))
+    return rows
