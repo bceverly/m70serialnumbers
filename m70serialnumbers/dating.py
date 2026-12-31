@@ -34,7 +34,7 @@ registered. Estimates are never stored and never used as input.
 
 Two numbering series are known for the 7.65mm pistol:
 
-* The main series: no prefix at first, then C from about 52,000. Its dates rise
+* The main series: no prefix at first, then C from about 54,000. Its dates rise
   steadily with the serial, so a serial can be placed between its dated
   neighbors. Checked by hiding each dated pistol in turn, this comes within
   about a year, which is why it gives a year and not a month.
@@ -53,9 +53,9 @@ from statistics import fmean, median
 
 from .models import CALIBER_765, FIRST_PRODUCTION_YEAR, parse_date_code
 
-# No-prefix serials run to about 52,000, where C takes over (the later end is
-# loose, as the exact switch is not known). C pistols numbered
-# below that belong to something else, probably 9mm.
+# C takes over from no prefix at about 54,000. Both limits are loose, as the
+# exact switch is not known. C pistols numbered below that belong to something
+# else, probably 9mm.
 PREFIX_CHANGE = 52_000
 NO_PREFIX_END = 60_000
 LETTERED_START = 200_000

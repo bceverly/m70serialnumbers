@@ -184,6 +184,8 @@ def test_information_page(client, add_pistol):
     assert "civilni" in empty
     assert "crest-stamp.jpg" in empty
     assert "Where the crest is" in empty
+    assert "At about 54,000" in empty
+    assert "no serial number on the slide" in empty
     with client.get("/static/crest-stamp.jpg") as photo:
         assert photo.status_code == 200
     assert "gridline" not in empty
