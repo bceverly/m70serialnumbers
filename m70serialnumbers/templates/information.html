@@ -84,9 +84,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   {{ accuracy.tested }} came within a year, {{ accuracy.same_year }} landed on
   the right calendar year, and the typical miss was about
   {{ accuracy.typical_months }} months. That is good enough to give a year, but
-  not a month. A harder test agreed: in December 2026 we estimated 18 newly
-  registered pistols from the earlier ones alone. All 18 came within a year, and
-  13 landed on the right one.{% if model.outliers %} The hollow dots were not part of the
+  not a month. A harder test agreed: since December 2026 we have estimated
+  22 newly registered pistols from the earlier ones alone. All 22 came within a
+  year, and 17 landed on the right one.{% if model.outliers %} The hollow dots were not part of the
   first test, so expect an occasional pistol that does not fit.{% endif %}</p>
 {% endif %}
 {% if years %}
@@ -110,6 +110,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   They start a little above 200,000, and so far each letter picks up where the
   one before it stopped, while C runs straight through the same numbers. A C
   pistol and a B pistol can have the same digits.</p>
+<p>We have not seen an F. The highest E on record is in the 257,000s and the
+  lowest G is in the 259,000s, so the factory may have skipped that letter. If you have an
+  F pistol, please <a href="{{ url_for('main.register') }}">register it</a>.</p>
 {% if prefix_chart %}
 <figure class="chart">
   <div class="diagram-scroll">
@@ -140,7 +143,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <p><strong>Our best explanation</strong> is that C marks the commercial line and
   the other letters mark government or military orders. Almost every C pistol
   whose chamber we have seen in a photo has a crest stamped on it, and the A, B,
-  E, G and I pistols do not. Most early pistols with no letter have the crest
+  E, G, H and I pistols do not. Most early pistols with no letter have the crest
   too, which suggests that they and the C pistols are one line. This is an
   inference. We have not seen a factory
   document that says so.</p>
@@ -149,8 +152,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   <svg viewBox="0 0 720 552" role="img" aria-labelledby="crest-photo-title">
     <title id="crest-photo-title">Close-up photo of the crest stamped on the chamber of a C pistol, circled</title>
     <image href="{{ url_for('static', filename='crest-stamp.jpg') }}" width="720" height="552"/>
-    <ellipse class="crest-ring" cx="238" cy="196" rx="205" ry="148"/>
-    <path class="leader stamp" d="M290 340L330 450"/>
+    <ellipse class="crest-ring" cx="236" cy="262" rx="215" ry="140"/>
+    <path class="leader stamp" d="M300 396L335 450"/>
     <text class="callout stamp" x="335" y="488"><tspan class="kind">Crest</tspan></text>
   </svg>
   <svg viewBox="0 0 1000 767" role="img" aria-labelledby="crest-title crest-desc">
@@ -220,7 +223,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <h2>Electropencil numbers</h2>
 <p>On the pistols with a letter other than C, subtract the electropencil number
   from the serial and pistols with the same letter often give nearly the same
-  answer: about 200,000 for most A pistols and about 258,000 for G. So the number
+  answer: about 200,000 for most A pistols and about 258,000 for G. The
+  first H gives about 276,000, close to where the G pistols stop. So the number
   looks like a count that started near the beginning of each letter and ran
   alongside the serial. On C pistols we see no such link. It can help put
   pistols in order, but it does not give a date.</p>
@@ -241,6 +245,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <h2>How you can help</h2>
 <p>The most useful pistols to <a href="{{ url_for('main.register') }}">register</a>
   are those with a letter other than C and a four-digit date code, and any 9mm
-  pistol. One clear date code on a B, D, E, G, I, J, K, L or S would narrow down
+  pistol. One clear date code on a B, D, E, G, H, I, J, K, L or S would narrow down
   that whole group.</p>
 {% endblock %}
